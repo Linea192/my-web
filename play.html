@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>EXPLOITER8 ARCADE</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/css/emulator-theme.css">
+</head>
+<body class="player">
+<header class="pbar">
+  <a class="pill" href="index.html#arcade">← Arcade</a>
+  <div class="ptitle"><b id="ttl">EXPLOITER8 ARCADE</b><small id="coreLbl">Core: Automatic</small></div>
+  <span class="chip" id="pad">No controller detected</span>
+  <button class="pill" id="fs" type="button">⛶ Fullscreen</button>
+  <button class="pill" id="helpBtn" type="button">⚙ Settings &amp; help</button>
+</header>
+<main class="pstage" id="stage">
+  <div class="screen"><div id="game"></div></div>
+  <div class="povl" id="ovl">
+    <div class="pcover" id="cover"></div>
+    <h2 id="gtitle">Loading…</h2>
+    <p id="status" role="status"></p>
+    <label id="drop" hidden>Drop a ROM here or click to choose<input id="romFile" type="file" accept=".z64,.n64,.v64" hidden></label>
+    <div class="prow"><label for="coreSel">Emulator core</label>
+      <select id="coreSel"><option value="auto">Automatic / Recommended</option><option value="mupen64plus_next">Mupen64Plus Next</option><option value="parallel_n64">Parallel-N64</option></select></div>
+    <p class="hint">Speed and compatibility vary by game, device and browser. If a game misbehaves, try the other core.</p>
+    <div class="prow"><button class="primary" id="playBtn" type="button" disabled>▶ Play</button><a class="pill" href="index.html#arcade">Back to library</a></div>
+  </div>
+</main>
+<dialog id="help"><form method="dialog">
+  <h2>Settings &amp; help</h2>
+  <h3>Emulator</h3><p>Pick the core on the start screen. Changing it later restarts the game. Powered by EmulatorJS (stable) with the Mupen64Plus Next and Parallel-N64 cores.</p>
+  <h3>Controls</h3><p>Keyboard, gamepad and touch controls come from EmulatorJS: open its toolbar's control settings to remap keys or controllers per player. Touch controls appear on phones and tablets. Not every controller works the same in every browser.</p>
+  <h3>Video &amp; audio</h3><p>Use the emulator toolbar's settings (gear) for the options your core supports, and its volume and mute controls. Fullscreen is also in the top bar.</p>
+  <h3>Saves</h3><p>Save State / Load State live in the emulator toolbar. Download a state file as a portable backup and drop it onto the emulator to load it. In-game saves are separate and have their own import/export buttons.</p>
+  <h3>Advanced</h3><p>The toolbar also has screenshots, screen recording (browser support varies), cheats (may not work for every game or core) and a cache manager. Review cached data before deleting anything.</p>
+  <h3>Online play</h3><p>Not available: EmulatorJS stable does not ship working netplay. Local multiplayer uses several controllers on one device.</p>
+  <p style="margin-top:16px"><button class="pill">Close</button></p>
+</form></dialog>
+<script src="config.js"></script>
+<script src="assets/js/emulator-player.js"></script>
+</body></html>

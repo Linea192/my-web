@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tahmid Ahmed — 3D Portfolio</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@300;400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link rel="stylesheet" href="assets/css/emulator-theme.css">
+<style>
+:root{--disp:'Cormorant Garamond',Georgia,serif;--body:'Inter',-apple-system,sans-serif;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{margin:0;padding:0;box-sizing:inherit}
+html{scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{font-family:var(--body);background:var(--bg);color:var(--tx);line-height:1.6;overflow-x:hidden;transition:background .4s,color .4s}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+main,nav{position:relative;z-index:2}
+nav{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--card);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--bd)}
+.brand{font-family:var(--disp);font-size:1.45rem;font-weight:700;color:var(--tx);text-decoration:none}
+.links{display:flex;gap:24px;align-items:center}
+.links a{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--tx2);text-decoration:none}
+.links a:hover{color:var(--ac)}
+.links a.play{color:var(--warm);font-weight:600}
+button{font-family:inherit;cursor:pointer}
+.ico{width:38px;height:38px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:1rem}
+section{min-height:100vh;padding:110px 24px 60px;display:flex;align-items:center;justify-content:center}
+.wrap{width:100%;max-width:1060px}
+#hero{text-align:center;flex-direction:column;position:relative;overflow:hidden}
+#hero::before{content:"";position:absolute;top:6%;left:50%;transform:translateX(-50%);width:min(900px,72vw);aspect-ratio:1;background:radial-gradient(circle,rgba(255,255,255,.16),transparent 70%);filter:blur(55px);z-index:-1;pointer-events:none}
+.over{font-size:.75rem;letter-spacing:.3em;text-transform:uppercase;color:var(--warm);margin-bottom:14px}
+h1{font-family:var(--disp);font-size:clamp(3rem,11vw,7rem);font-weight:700;line-height:1;text-shadow:0 2px 30px var(--bg)}
+.sub{margin:18px 0 32px;color:var(--tx2);font-size:1.1rem;font-weight:300;letter-spacing:.08em}
+.btn{display:inline-block;padding:14px 30px;border-radius:99px;border:none;background:var(--ac);color:#fff;font-size:.9rem;font-weight:500;letter-spacing:.05em;text-decoration:none;transition:transform .2s,box-shadow .2s;box-shadow:var(--sh)}
+.btn:hover{transform:translateY(-2px)}
+.btn.warm{background:var(--warm)}
+.btn.ghost{background:transparent;color:var(--tx);border:1px solid var(--bd);box-shadow:none}
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+h2{font-family:var(--disp);font-size:clamp(2rem,5vw,3.2rem);font-weight:600;line-height:1.15;margin:6px 0 10px}
+.desc{color:var(--tx2);font-weight:300;max-width:560px;margin-bottom:34px}
+.glass{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:28px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:var(--sh);transition:transform .3s}
+.glass:hover{transform:translateY(-4px)}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.glass h3{font-family:var(--disp);font-size:1.5rem;margin-bottom:8px}
+.glass p{color:var(--tx2);font-weight:300;margin-bottom:12px;font-size:.95rem}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tag{font-size:.72rem;padding:4px 12px;border-radius:99px;border:1px solid var(--bd);color:var(--ac);background:var(--card)}
+.stat{text-align:center}.stat b{display:block;font-family:var(--disp);font-size:2.6rem;color:var(--warm)}
+.stat span{font-size:.75rem;letter-spacing:.15em;text-transform:uppercase;color:var(--mut)}
+.cat{font-size:.7rem;letter-spacing:.15em;text-transform:uppercase;color:var(--warm)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.filters button{padding:8px 18px;border-radius:99px;border:1px solid var(--bd);background:var(--card);color:var(--tx2);font-size:.8rem}
+.filters button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.find{display:none;margin-top:10px;padding:12px;border-radius:12px;background:var(--bg);font-size:.88rem;color:var(--tx2)}
+.open .find{display:block}
+.rc{cursor:pointer}
+.tile{height:190px;border-radius:18px;display:flex;align-items:flex-end;padding:16px;color:#fff;font-family:var(--disp);font-size:1.25rem;font-weight:600;transition:transform .3s;box-shadow:var(--sh)}
+.tile:hover{transform:scale(1.04) rotate(-1deg)}
+.tile small{display:block;font:300 .75rem var(--body);opacity:.85}
+form{display:grid;gap:12px;max-width:520px}
+input,textarea{width:100%;padding:14px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit}
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .8s,transform .8s}
+.reveal.vis{opacity:1;transform:none}
+footer{position:relative;z-index:2;text-align:center;padding:30px;color:var(--mut);font-size:.8rem}
+/* game */
+#game{position:fixed;inset:0;z-index:100;background:#0e1411;display:none}
+#game.on{display:block}
+#gc{width:100%;height:100%;display:block;touch-action:none}
+.hud{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;color:#f1ead9;font-family:var(--disp);font-size:1.5rem;pointer-events:none}
+.hud button{pointer-events:auto;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;width:40px;height:40px;border-radius:50%;font-size:1rem}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;color:#f1ead9;background:rgba(10,16,13,.62);padding:24px}
+.ov h2{font-size:clamp(2.2rem,8vw,3.6rem)}
+.ov p{max-width:380px;color:#c9c1b0;font-weight:300}
+.pad{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);left:0;right:0;display:flex;justify-content:center;gap:16px}
+.pad button{width:68px;height:68px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font-size:1.4rem}
+@media(max-width:720px){.links a:not(.play){display:none}nav{padding:12px 16px}}
+@media(hover:hover){.pad{opacity:.55}}
+.btn,.filters button.on{color:#000}.btn.ghost{color:var(--tx)}
+.tile{text-shadow:0 1px 14px rgba(0,0,0,.75)}
+.travel{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between}.travel p{margin:0;max-width:640px}
+footer a{color:var(--ac)}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<nav>
+  <a class="brand" href="#hero">Tahmid Ahmed</a>
+  <div class="links">
+    <a href="#about">About</a><a href="#work">Work</a><a href="#research">Research</a><a href="#gallery">Gallery</a><a href="#contact">Contact</a>
+    <a href="#arcade">Arcade</a>
+    <a href="#travel">Travel</a>
+    <a class="play" href="#play">▶ Play</a>
+  </div>
+</nav>
+<main>
+<section id="hero">
+  <div class="over">Welcome to my world</div>
+  <h1 class="dyn-text">Tahmid Ahmed</h1>
+  <p class="sub">Researcher · Builder · Explorer</p>
+  <div class="hero-btns"><a class="btn" href="#about">Explore</a><a class="btn warm" href="#play">Play the game</a></div>
+</section>
+
+<section id="about"><div class="wrap reveal">
+  <div class="over">About</div><h2>The Person Behind the Code</h2>
+  <p class="desc">A curious mind navigating the intersection of technology, research, and creative exploration.</p>
+  <div class="grid">
+    <div class="glass" style="grid-column:span 2;min-width:0">
+      <h3>Hello, I'm Tahmid</h3>
+      <p>I'm a researcher and builder who thrives on exploring the boundaries of technology. From software development to security research, I enjoy understanding how things work — and sometimes how to make them work differently.</p>
+      <p>My approach combines deep technical curiosity with a desire to build meaningful things. Whether it's developing applications, investigating security mechanisms, or exploring new technologies, I bring the same dedication and attention to detail.</p>
+      <div class="tags" id="skills"></div>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr" id="stats"></div>
+  </div>
+</div></section>
+
+<section id="work"><div class="wrap reveal">
+  <div class="over">Work</div><h2>Things I've Built</h2>
+  <p class="desc">Selected projects across web, security and automation.</p>
+  <div class="grid" id="projects"></div>
+</div></section>
+
+<section id="research"><div class="wrap reveal">
+  <div class="over">Research</div><h2>Investigations &amp; Discoveries</h2>
+  <p class="desc">Tap a card to reveal its key findings.</p>
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="research-grid"></div>
+</div></section>
+
+<section id="gallery"><div class="wrap reveal">
+  <div class="over">Gallery</div><h2>Visual Explorations</h2>
+  <p class="desc">Quiet Nordic scenes that inspired the world behind this site.</p>
+  <div class="grid" id="gal"></div>
+</div></section>
+
+<section id="play"><div class="wrap reveal" style="text-align:center">
+  <div class="over">Arcade</div><h2>Aurora Runner</h2>
+  <p class="desc" style="margin:0 auto 28px">A 3D endless runner. Slide through three lanes, collect glowing shards and jump over the dark boulders. The faster you go, the harder it gets.</p>
+  <button class="btn warm" id="playbtn">▶ Launch game</button>
+  <p style="margin-top:14px;color:var(--mut);font-size:.85rem">← → or A / D to move · ↑ / Space to jump · swipe on mobile</p>
+</div></section>
+
+<section id="arcade"><div class="wrap reveal">
+  <div class="over">EXPLOITER8 ARCADE</div><h2>Your personal Nintendo 64 gaming collection.</h2>
+  <p class="desc">Powered by EmulatorJS. Add your own games to the <code style="color:var(--tx)">games</code> folder.</p>
+  <div class="arc-bar">
+    <input id="arc-q" type="search" placeholder="Search title, genre or tag…" aria-label="Search games">
+    <select id="arc-filter" aria-label="Filter"><option value="all">All games</option><option value="fav">Favorites</option><option value="recent">Recently played</option></select>
+    <select id="arc-sort" aria-label="Sort"><option value="az">A to Z</option><option value="added">Recently added</option><option value="played">Recently played</option><option value="favs">Favorites first</option></select>
+    <a class="btn ghost" href="play.html?local=1">Load local ROM</a>
+  </div>
+  <div class="arc-grid" id="arc-grid"></div><div id="arc-empty"></div>
+</div></section>
+
+<section id="travel"><div class="wrap reveal">
+  <div class="over">Also check out</div><h2>Planning a trip?</h2>
+  <div class="glass travel">
+    <p>MAM Holidays Ltd is a tourism platform for private and group tours, city escapes, island trips, airport and hotel transfers and attraction tickets across Thailand, Malaysia, Singapore, Bangladesh, India, the UAE and more.</p>
+    <a class="btn" href="https://www.mamholidaysltd.com/" target="_blank" rel="noopener">Visit MAM Holidays ↗</a>
+  </div>
+</div></section>
+
+<section id="contact"><div class="wrap reveal">
+  <div class="over">Contact</div><h2>Let's Connect</h2>
+  <p class="desc">Have a project, an idea, or a question? Send a note.</p>
+  <form id="cform">
+    <input id="cn" placeholder="Your name" required>
+    <input id="ce" type="email" placeholder="Your email" required>
+    <textarea id="cm" rows="5" placeholder="Message" required></textarea>
+    <button class="btn" type="submit">Send message</button>
+  </form>
+  <div class="hero-btns" style="justify-content:flex-start;margin-top:22px">
+    <a class="btn ghost" href="https://github.com/Nighthiro016" target="_blank" rel="noopener">GitHub</a>
+    <a class="btn ghost" href="https://www.linkedin.com/in/clain-the-cat-123304436" target="_blank" rel="noopener">LinkedIn</a>
+  </div>
+</div></section>
+</main>
+<footer>© 2026 Tahmid Ahmed · <a href="https://www.mamholidaysltd.com/" target="_blank" rel="noopener">MAM Holidays (tourism)</a></footer>
+
+<div id="game">
+  <canvas id="gc"></canvas>
+  <div class="hud"><span id="sc">0</span><span id="bs" style="font-size:1rem;opacity:.7">Best 0</span><button id="gx" aria-label="Close">✕</button></div>
+  <div class="pad"><button data-a="L">◀</button><button data-a="J">▲</button><button data-a="R">▶</button></div>
+  <div class="ov" id="ov"><h2 id="ovt">Aurora Runner</h2><p id="ovp">Collect shards, dodge boulders, survive.</p><button class="btn warm" id="go">Start</button></div>
+</div>
+
+<script>
+const D={email:"nighthiro8@gmail.com",
+skills:["Python","JavaScript","Security Research","Web Development","Reverse Engineering","System Architecture","AI & ML","Linux"],
+stats:[["∞","Curiosity"],["24/7","Exploring"],["100%","Passion"],["0","Limits"]],
+projects:[
+{t:"Nordic Portfolio",c:"Web Development",d:"An immersive 3D interactive portfolio website built with Three.js, featuring a peaceful Nordic landscape environment with cinematic lighting and smooth animations.",k:["Three.js","JavaScript","GSAP","WebGL","CSS"]},
+{t:"Security Research Toolkit",c:"Security",d:"A collection of tools and scripts developed for security research, vulnerability analysis, and system investigation.",k:["Python","Linux","Bash","Networking"]},
+{t:"Automation Framework",c:"Development",d:"A modular automation framework designed to streamline repetitive tasks and workflows with configurable pipelines.",k:["Python","YAML","REST APIs","Docker"]},
+{t:"Dopamine12",c:"iOS Jailbreaking",d:"An upcoming rootless jailbreak for iOS 12 and iOS 13, built on top of the Amethyst exploit with Dopamine’s UI. Not yet released. Credits: UI by opa (opa334, Dopamine), exploit by the Amethyst developers.",k:["iOS","Jailbreak","Amethyst","Dopamine"],url:"https://github.com/Linea192/dopamine12"}],
+research:[
+{t:"Exploring System Security Boundaries",y:"2025",c:"security",s:"An investigation into how modern operating systems handle permission boundaries and where interesting edge cases emerge.",f:"Security boundaries are often more nuanced than documentation suggests. Real-world behavior frequently reveals edge cases that deserve careful study.",k:["security","systems","research"]},
+{t:"Web Technology Deep Dive",y:"2025",c:"technology",s:"A comprehensive study of modern web technologies, focusing on performance optimization and rendering pipelines.",f:"Understanding the rendering pipeline at a deep level enables significantly better optimization decisions.",k:["web","performance","browsers"]},
+{t:"AI Behavior Analysis Experiments",y:"2025",c:"experiments",s:"Experimental research into AI model behaviors, exploring how different prompting strategies and system configurations affect outputs.",f:"AI models exhibit fascinating behavioral patterns that emerge from the interaction between training data, architecture, and input context.",k:["ai","experiments","analysis"]},
+{t:"Full iOS Jailbreaking Research and Exploits",y:"2026",c:"jailbreak",s:"A source-linked historical catalogue of iOS sandbox escapes, kernel exploits, mitigation bypasses and hardware-rooted boot exploits, from iPhone OS 1 up to iOS 27.",f:"Jailbreaks are chains, not single bugs: a userland entry point, a sandbox escape, a kernel read/write primitive and a PAC/PPL/SPTM bypass are each separate pieces, and the same kernel primitive often gets reused by several different jailbreak tools over time.",k:["jailbreak","ios","kernel exploits","security research"],link:"research/ios-jailbreak-research.html"}],
+gallery:[["Northern Landscape","The quiet beauty of Nordic terrain","#0b2b26,#235347"],["Forest Path","Ancient trails through pine forests","#163832,#3f7a66"],["Mountain Vista","Distant peaks under northern skies","#0b2b26,#8EB69B"],["Still Water","Reflections on a calm lake","#163832,#5c9a82"],["Wooden Cabin","Traditional Scandinavian architecture","#051F20,#235347"],["Twilight Sky","The golden hour in the north","#235347,#8EB69B"]]};
+const $=s=>document.querySelector(s);
+const el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
+/* ---------- content ---------- */
+$('#skills').innerHTML=D.skills.map(s=>`<span class="tag">${s}</span>`).join('');
+$('#stats').innerHTML=D.stats.map(s=>`<div class="glass stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join('');
+$('#projects').innerHTML=D.projects.map(p=>`<div class="glass"><div class="cat">${p.c}</div><h3>${p.t}</h3><p>${p.d}</p><div class="tags">${p.k.map(k=>`<span class="tag">${k}</span>`).join('')}</div>${p.url?`<a class="btn ghost" href="${p.url}" target="_blank" rel="noopener" style="margin-top:14px">View repository ↗</a>`:''}</div>`).join('');
+$('#gal').innerHTML=D.gallery.map((g,i)=>`<div class="tile" style="background:url('images/img${i+1}.png') center/cover no-repeat,linear-gradient(${135+i*25}deg,${g[2]})"><div>${g[0]}<small>${g[1]}</small></div></div>`).join('');
+(function more(n){const im=new Image();im.onload=()=>{const t=document.createElement('div');t.className='tile';t.style.background="url('images/img"+n+".png') center/cover no-repeat,linear-gradient(135deg,#163832,#235347)";const d=document.createElement('div');d.textContent='Image '+n;t.append(d);$('#gal').append(t);if(n<40)more(n+1)};im.src='images/img'+n+'.png'})(7);
+let flt='all';
+function drawR(){
+  $('#research-grid').innerHTML=D.research.filter(r=>flt==='all'||r.c===flt).map(r=>`<div class="glass rc"><div class="cat">${r.c} · ${r.y}</div><h3>${r.t}</h3><p>${r.s}</p><div class="tags">${r.k.map(k=>`<span class="tag">${k}</span>`).join('')}</div><div class="find"><b>Key findings:</b> ${r.f}</div>${r.link?`<a href="${r.link}" class="btn ghost" style="margin-top:14px" onclick="event.stopPropagation()">Read full research →</a>`:''}</div>`).join('');
+  document.querySelectorAll('.rc').forEach(c=>c.onclick=()=>c.classList.toggle('open'));
+}
+$('#filters').innerHTML=['all','security','technology','experiments','jailbreak'].map(f=>`<button data-f="${f}" class="${f==='all'?'on':''}">${f[0].toUpperCase()+f.slice(1)}</button>`).join('');
+$('#filters').onclick=e=>{const b=e.target.closest('button');if(!b)return;flt=b.dataset.f;document.querySelectorAll('#filters button').forEach(x=>x.classList.toggle('on',x===b));drawR()};
+drawR();
+$('#cform').onsubmit=e=>{e.preventDefault();location.href=`mailto:${D.email}?subject=${encodeURIComponent('Portfolio contact from '+$('#cn').value)}&body=${encodeURIComponent($('#cm').value+'\n\nFrom: '+$('#cn').value+' ('+$('#ce').value+')')}`;e.target.reset()};
+const io=new IntersectionObserver(es=>es.forEach(x=>x.isIntersecting&&x.target.classList.add('vis')),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(x=>io.observe(x));
+/* ---------- theme ---------- */
+let dark=true;
+function theme(){document.documentElement.dataset.theme='dark';if(window.bgApply)bgApply()}
+theme();
+/* ---------- 3D background ---------- */
+let gameOpen=false;
+(function(){
+  const cv=$('#bg'),r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+  r.setPixelRatio(Math.min(devicePixelRatio,2));
+  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.1,200);cam.position.set(0,0,18);
+  const crystals=[],mats=[];
+  for(let i=0;i<14;i++){
+    const m=new THREE.MeshStandardMaterial({color:i%2?0x8EB69B:0x235347,flatShading:true,roughness:.5,metalness:.2,transparent:true,opacity:.85});
+    const g=new THREE.Mesh(i%3?new THREE.OctahedronGeometry(1+Math.random()*1.4):new THREE.IcosahedronGeometry(1.2),m);
+    g.position.set((Math.random()-.5)*34,(Math.random()-.5)*60,(Math.random()-.5)*20-4);
+    g.userData={s:Math.random()*.01+.002,p:Math.random()*6};sc.add(g);crystals.push(g);mats.push(m);
+  }
+  const N=900,pos=new Float32Array(N*3);
+  for(let i=0;i<N;i++){pos.set([(Math.random()-.5)*90,(Math.random()-.5)*110,(Math.random()-.5)*50-10],i*3)}
+  const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const pm=new THREE.PointsMaterial({size:.12,color:0xffffff,transparent:true,opacity:.7});
+  const pts=new THREE.Points(pg,pm);sc.add(pts);
+  sc.add(new THREE.AmbientLight(0xffffff,.7));
+  const dl=new THREE.DirectionalLight(0xDAF1DE,1.1);dl.position.set(5,10,8);sc.add(dl);
+  window.bgApply=()=>{const c=0x000000;sc.fog=new THREE.Fog(c,15,55);pm.color.set(0xDAF1DE);r.setClearColor(c,0)};
+  bgApply();
+  /* peaceful mountain range (added; nothing above is changed) */
+  const mtn=new THREE.Group();sc.add(mtn);
+  const layers=[
+    {z:-115,k:.15,col:[0x17463c,0x17463c],pk:[[-85,48,40],[-30,62,48],[30,54,44],[85,46,38]]},
+    {z:-88,k:.35,col:[0x10382f,0x10382f],pk:[[-100,40,34],[-52,52,40],[2,38,32],[55,56,42],[104,42,34]]},
+    {z:-64,k:.6,col:[0x0b2b26,0x0b2b26],pk:[[-70,30,30],[-20,38,34],[35,32,30],[82,36,32]]}];
+  const snowM=new THREE.MeshStandardMaterial({color:0xf4f0ea,roughness:.7,fog:false}),lm=[];
+  layers.forEach(L=>{
+    const g=new THREE.Group();g.position.set(0,-(18-L.z)*.6,L.z);g.userData.k=L.k;mtn.add(g);
+    const m=new THREE.MeshStandardMaterial({roughness:.95,flatShading:true,fog:false});lm.push([m,L.col]);
+    L.pk.forEach(([x,h,w])=>{
+      const geo=new THREE.ConeGeometry(w,h,7,3),p=geo.attributes.position;
+      for(let i=0;i<p.count;i++){if(p.getX(i)||p.getZ(i)){p.setX(i,p.getX(i)*(.9+Math.random()*.2));p.setZ(i,p.getZ(i)*(.9+Math.random()*.2))}}
+      geo.computeVertexNormals();
+      const a=new THREE.Mesh(geo,m);a.position.set(x,h/2,0);g.add(a);
+      const s=new THREE.Mesh(new THREE.ConeGeometry(w*.24,h*.22,7),snowM);s.position.set(x,h*.89+.2,0);g.add(s);
+    });
+  });
+  const cloudM=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.2,fog:false,depthWrite:false}),clouds=[];
+  for(let i=0;i<6;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),cloudM);c.scale.set(14+Math.random()*10,2.2,3);c.position.set((Math.random()-.5)*160,-6+Math.random()*28,-70-Math.random()*40);mtn.add(c);clouds.push(c)}
+  const baseApply=window.bgApply;
+  window.bgApply=()=>{baseApply();lm.forEach(([m,c])=>m.color.set(dark?c[1]:c[0]));snowM.color.set(0xDAF1DE);cloudM.color.set(0x8EB69B)};
+  bgApply();
+  let mx=0,my=0,sy=0;
+  addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
+  function rs(){r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+  addEventListener('resize',rs);rs();
+  function tick(t){
+    requestAnimationFrame(tick);if(gameOpen)return;
+    const max=Math.max(1,document.documentElement.scrollHeight-innerHeight);
+    sy+=(scrollY/max-sy)*.06;
+    cam.position.y=-sy*50+8*sy*0;cam.position.x+=(mx*4-cam.position.x)*.04;
+    cam.lookAt(0,cam.position.y-my*3,0);
+    crystals.forEach(c=>{c.rotation.x+=c.userData.s;c.rotation.y+=c.userData.s*1.4;c.position.x+=Math.sin(t*.0004+c.userData.p)*.004});
+    pts.rotation.y=t*.00002;
+    mtn.position.y=cam.position.y;
+    mtn.children.forEach(g=>{if(g.userData.k!==undefined)g.position.x=-cam.position.x*g.userData.k});
+    clouds.forEach(c=>{c.position.x+=.012;if(c.position.x>90)c.position.x=-90});
+    r.render(sc,cam);
+  }
+  requestAnimationFrame(tick);
+})();
+/* ---------- game: Aurora Runner ---------- */
+(function(){
+  const cv=$('#gc'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+  R.setPixelRatio(Math.min(devicePixelRatio,2));
+  const S=new THREE.Scene();S.background=new THREE.Color(0x000000);S.fog=new THREE.Fog(0x000000,18,70);
+  const C=new THREE.PerspectiveCamera(62,1,.1,120);C.position.set(0,3.4,6.5);C.lookAt(0,.6,-8);
+  S.add(new THREE.AmbientLight(0x88aa99,.8));
+  const L=new THREE.DirectionalLight(0xDAF1DE,1.2);L.position.set(4,9,5);S.add(L);
+  const grid=new THREE.GridHelper(80,40,0x8EB69B,0x235347);grid.position.z=-30;S.add(grid);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,100),new THREE.MeshBasicMaterial({color:0x0b2b26}));floor.rotation.x=-Math.PI/2;floor.position.set(0,-.02,-30);S.add(floor);
+  [-1.2,1.2].forEach(x=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.06,.02,100),new THREE.MeshBasicMaterial({color:0x8EB69B}));l.position.set(x*2.4/1.2*1,0,-30);l.position.x=x*1.2*1;S.add(l)});
+  // aurora sky ribbons
+  for(let i=0;i<3;i++){const a=new THREE.Mesh(new THREE.PlaneGeometry(90,10,1,1),new THREE.MeshBasicMaterial({color:[0x3ddc97,0x8EB69B,0x2fbf9f][i],transparent:true,opacity:.14,side:THREE.DoubleSide}));a.position.set(0,14+i*2,-55-i*6);a.rotation.x=-.2;S.add(a)}
+  const stars=new THREE.Points(new THREE.BufferGeometry().setFromPoints(Array.from({length:300},()=>new THREE.Vector3((Math.random()-.5)*120,Math.random()*40+4,-Math.random()*90-10))),new THREE.PointsMaterial({size:.25,color:0xffffff}));S.add(stars);
+  const P=new THREE.Mesh(new THREE.SphereGeometry(.5,24,18),new THREE.MeshStandardMaterial({color:0xDAF1DE,emissive:0x8EB69B,emissiveIntensity:.6,roughness:.3}));S.add(P);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.7,.04,8,32),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.5}));ring.rotation.x=Math.PI/2;P.add(ring);
+  const gS=new THREE.OctahedronGeometry(.45),mS=new THREE.MeshStandardMaterial({color:0x3ddc97,emissive:0x1fa56d,emissiveIntensity:.9,flatShading:true});
+  const gR=new THREE.DodecahedronGeometry(.75),mR=new THREE.MeshStandardMaterial({color:0x3c5a52,emissive:0x1a3a33,emissiveIntensity:.5,flatShading:true,roughness:.9});
+  let objs=[],lane=1,vy=0,py=0,score=0,best=0,speed=18,spawn=0,run=false,last=0;
+  try{best=+localStorage.getItem('ar-best')||0}catch(e){}
+  const hudB=()=>$('#bs').textContent='Best '+Math.floor(best);
+  
+  function rs(){R.setSize(innerWidth,innerHeight,false);C.aspect=innerWidth/innerHeight;C.fov=C.aspect<1?78:62;C.updateProjectionMatrix()}
+  addEventListener('resize',rs);
+  function reset(){objs.forEach(o=>S.remove(o));objs=[];lane=1;vy=0;py=0;score=0;speed=18;spawn=0;P.position.set(0,.5,0)}
+  function start(){reset();run=true;$('#ov').style.display='none'}
+  function end(){run=false;const s=Math.floor(score);if(s>best){best=s;try{localStorage.setItem('ar-best',best)}catch(e){}}hudB();
+    $('#ovt').textContent='Game over';$('#ovp').textContent=`You scored ${s}. Best: ${Math.floor(best)}.`;$('#go').textContent='Play again';$('#ov').style.display='flex'}
+  function mv(d){lane=Math.max(0,Math.min(2,lane+d))}
+  function jump(){if(py<=.01&&run)vy=11}
+  function act(a){if(a==='L')mv(-1);else if(a==='R')mv(1);else jump()}
+  document.querySelectorAll('.pad button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();act(b.dataset.a)}));
+  addEventListener('keydown',e=>{
+    if(!gameOpen)return;
+    const k=e.key;
+    if(k==='Escape')return closeG();
+    if(['ArrowLeft','ArrowRight','ArrowUp',' ','a','d','w','A','D','W'].includes(k)){e.preventDefault();
+      if(!run&&(k===' '||k==='Enter'))return start();
+      if(k==='ArrowLeft'||k==='a'||k==='A')mv(-1);else if(k==='ArrowRight'||k==='d'||k==='D')mv(1);else jump()}
+    if(k==='Enter'&&!run)start();
+  });
+  let tx0=0,ty0=0;
+  cv.addEventListener('pointerdown',e=>{tx0=e.clientX;ty0=e.clientY});
+  cv.addEventListener('pointerup',e=>{const dx=e.clientX-tx0,dy=e.clientY-ty0;if(Math.abs(dx)>30&&Math.abs(dx)>Math.abs(dy))mv(dx>0?1:-1);else if(dy<-30)jump()});
+  function spawnObj(){
+    const l=Math.floor(Math.random()*3),shard=Math.random()<.55;
+    const m=new THREE.Mesh(shard?gS:gR,shard?mS:mR);
+    m.position.set((l-1)*2.4,shard?.8:.7,-75);m.userData={shard};S.add(m);objs.push(m);
+  }
+  function frame(t){
+    requestAnimationFrame(frame);if(!gameOpen)return;
+    const dt=Math.min((t-last)/1000,.05);last=t;
+    if(run){
+      speed=Math.min(44,18+score*.02);score+=dt*speed*.15;
+      spawn-=dt;if(spawn<=0){spawnObj();spawn=Math.max(.38,1-speed/60)}
+      P.position.x+=((lane-1)*2.4-P.position.x)*Math.min(1,dt*14);
+      vy-=32*dt;py+=vy*dt;if(py<0){py=0;vy=0}
+      P.position.y=.5+py;P.rotation.x-=speed*dt*.6;
+      for(let i=objs.length-1;i>=0;i--){
+        const o=objs[i];o.position.z+=speed*dt;
+        if(o.userData.shard){o.rotation.y+=dt*3;o.position.y=.8+Math.sin(t*.005+i)*.12}else o.rotation.x+=dt;
+        const hit=o.position.z>-.9&&o.position.z<.9&&Math.abs(o.position.x-P.position.x)<1;
+        if(hit){
+          if(o.userData.shard){score+=25;S.remove(o);objs.splice(i,1);continue}
+          if(py<.8){end();break}
+        }
+        if(o.position.z>6){S.remove(o);objs.splice(i,1)}
+      }
+      grid.position.z=-30+((t*.001*speed)%2);
+      $('#sc').textContent=Math.floor(score);
+    }else{P.rotation.y+=dt;grid.position.z=-30+((t*.001*8)%2)}
+    R.render(S,C);
+  }
+  function openG(){gameOpen=true;$('#game').classList.add('on');document.body.style.overflow='hidden';rs();hudB();reset();$('#sc').textContent='0';
+    $('#ovt').textContent='Aurora Runner';$('#ovp').textContent='Collect green shards, dodge boulders. Arrow keys / A D to move, Space to jump, or swipe.';$('#go').textContent='Start';$('#ov').style.display='flex'}
+  window.closeG=()=>{gameOpen=false;run=false;$('#game').classList.remove('on');document.body.style.overflow=''};
+  $('#playbtn').onclick=openG;$('#gx').onclick=closeG;$('#go').onclick=start;
+  requestAnimationFrame(frame);
+})();
+</script>
+<script src="assets/js/arcade.js" defer></script>
+</body>
+</html>

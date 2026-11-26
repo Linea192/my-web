@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Full iOS Jailbreaking Research and Exploits · EXPLOITER8</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="../assets/css/emulator-theme.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Inter',-apple-system,sans-serif;line-height:1.7;padding-bottom:60px}
+.rbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 12px) 20px 12px;background:rgba(0,0,0,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--bd)}
+.rbar a{color:var(--tx);text-decoration:none;padding:8px 16px;border-radius:99px;border:1px solid var(--bd);font-size:.85rem}
+.rbar a:hover{border-color:var(--accent)}
+.rbar span{color:var(--accent);font-size:.8rem;letter-spacing:.08em;text-transform:uppercase}
+article{max-width:880px;margin:0 auto;padding:48px 24px 0}
+.banner{text-align:center;padding:10px 0 36px}
+.banner .eyebrow{color:var(--warm);font-size:.75rem;letter-spacing:.3em;text-transform:uppercase;margin-bottom:14px}
+.banner h1{font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(2.1rem,6vw,3.4rem);margin:0 0 10px;line-height:1.1}
+.banner p{color:var(--tx2);font-weight:300;max-width:620px;margin:0 auto}
+article h1{font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(1.5rem,4vw,2.1rem);margin:48px 0 14px;padding-top:10px;border-top:1px solid var(--bd);color:var(--text)}
+article h1:first-of-type{border-top:0;margin-top:0}
+article h2{font-family:'Cormorant Garamond',Georgia,serif;font-size:1.3rem;margin:28px 0 10px;color:var(--accent)}
+article p{color:#c7d9cd;margin:0 0 14px}
+article strong{color:var(--text)}
+article a{color:var(--accent)}
+article ul,article ol{color:#c7d9cd;padding-left:22px;margin:0 0 14px}
+.tbl-wrap{overflow-x:auto;margin:0 0 20px;border:1px solid var(--bd);border-radius:14px}
+table{border-collapse:collapse;width:100%;font-size:.85rem;min-width:560px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+th{background:var(--surface-2);color:var(--accent);font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.note{background:var(--card);border:1px solid var(--bd);border-left:3px solid var(--warm);border-radius:0 14px 14px 0;padding:14px 18px;margin:0 0 20px;color:#c7d9cd;font-size:.92rem}
+footer{max-width:880px;margin:40px auto 0;padding:20px 24px;border-top:1px solid var(--bd);color:var(--mut);font-size:.82rem;text-align:center}
+</style>
+</head>
+<body>
+<div class="rbar"><a href="../index.html#research">← Back to Research</a><span>EXPLOITER8 · iOS Security Research</span></div>
+<article>
+<div class="banner">
+  <div class="eyebrow">Research · 2026</div>
+  <h1 class="dyn-text" style="background-clip:text;-webkit-background-clip:text">Full iOS Jailbreaking Research and Exploits</h1>
+  <p>A source-linked historical catalogue of sandbox escapes, out-of-bounds memory access, kernel exploits, privilege-escalation chains, mitigation bypasses and hardware-rooted boot exploits — iPhone OS&nbsp;1 through iOS&nbsp;27.</p>
+</div>
+<h2>How to read this catalogue</h2>
+<p>The term “SBECP” is not a standard iOS vulnerability class in the sources reviewed. This report interprets the request as sandbox escape (SBE), alongside out-of-bounds read/write (OOB R/W), kernel-level exploitation, and hardware-level exploitation. Where a source describes only generic process-memory corruption, the report does not upgrade it to kernel R/W.</p>
+<p>A jailbreak is usually a chain, not one bug. A browser or app entry point may provide userland code execution; another flaw may escape a sandbox; a privilege-escalation bug may reach kernel memory; and a PAC, PPL, SPTM, KTRR, or other mitigation bypass may be required to make the chain useful. The same kernel primitive can be used by multiple jailbreak tools.</p>
+<p>Labels used: SBE = sandbox escape; OOB-R = out-of-bounds read; OOB-W = out-of-bounds write; KRW = kernel read/write; PE = privilege escalation; PAC/PPL/SPTM = mitigation bypass; BR = BootROM/SecureROM; SEP = Secure Enclave Processor. “Researcher” means the person credited with finding or reporting the flaw where known. “Tool developer” means the person/team that implemented a jailbreak or exploit. These roles are not interchangeable.</p>
+<p>Scope: major, publicly documented exploit families and CVEs with credible technical references. This is not an exhaustive list of every Apple CVE, every exploit PoC, every private exploit, or every device/firmware compatibility combination. Older version labels refer to the firmware families listed by the source; actual vulnerability reach often depends on the device SoC, build, and patch level.</p>
+<h2>Executive summary</h2>
+<p>iPhone OS 1–4: jailbreaks used iBoot, TIFF/PDF/font parsing, code-signing gaps, and several early kernel/boot-chain bugs. Early techniques such as mknod and ramdisk modification were jailbreak methods, not necessarily standalone memory vulnerabilities.  <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a> <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">[S7]</a> <a href="https://nvd.nist.gov/vuln/detail/CVE-2010-1797" target="_blank" rel="noopener">[S11]</a></p>
+<p>iOS 5–9: public jailbreaks combined filesystem, Mach, IOKit, USB, and kernel techniques. The Apple Wiki provides a useful historical index, but many entries do not have a securely established individual discoverer.  <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a> <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">[S7]</a></p>
+<p>iOS 10–13: Google Project Zero’s 2020 survey is the strongest single technical reference for kernel exploit primitives and the path from a bug to kernel R/W. Named examples include Ian Beer’s CVE-2017-2370 and Brandon Azad’s voucher_swap.  <a href="https://projectzero.google/2020/06/a-survey-of-recent-ios-kernel-exploits.html" target="_blank" rel="noopener">[S8]</a> <a href="https://projectzero.google/2017/04/exception-oriented-exploitation-on-ios.html" target="_blank" rel="noopener">[S10]</a> <a href="https://projectzero.google/2019/01/voucherswap-exploiting-mig-reference.html" target="_blank" rel="noopener">[S9]</a></p>
+<p>iOS 14–16: KFD (PhysPuppet, Smith, Landa) and oobPCI are major modern kernel-memory primitives. KFD itself was not a full jailbreak; PPL/PAC bypasses and jailbreak integration were separate requirements.  <a href="https://idevicecentral.com/jailbreak-news/ios-16-jailbreak-status-and-eta/" target="_blank" rel="noopener">[S2]</a> <a href="https://idevicecentral.com/jailbreak-tools/download-kfd-jailbreak-exploit-ipa/" target="_blank" rel="noopener">[S3]</a> <a href="https://github.com/felix-pb/kfd" target="_blank" rel="noopener">[S16]</a> <a href="https://nvd.nist.gov/vuln/detail/CVE-2022-26763" target="_blank" rel="noopener">[S17]</a> <a href="https://theapplewiki.com/wiki/PPL/SPTM_Bypasses" target="_blank" rel="noopener">[S25]</a></p>
+<p>iOS 13–17.2.1: Google’s Coruna analysis documents 23 exploits in five chains, including WebContent R/W, PAC bypasses, sandbox escapes, privilege escalation, and PPL bypasses. It is an attack toolkit observed in malicious campaigns, not a supported public jailbreak app.  <a href="https://cloud.google.com/blog/topics/threat-intelligence/coruna-powerful-ios-exploit-kit" target="_blank" rel="noopener">[S18]</a></p>
+<p>iOS 18.4–18.7: Google’s DarkSword analysis documents a six-vulnerability chain reaching full kernel privileges, including two sandbox escape stages and a final kernel memory R/W primitive.  <a href="https://cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain" target="_blank" rel="noopener">[S19]</a></p>
+<p>iOS 26: DarkSword components were patched across iOS 26.1, 26.2, and 26.3. iDevice Central’s October 2026 jailbreak status page has conflicting statements about exact Dopamine support on iOS 17 and iOS 26; see the qualification below.  <a href="https://idevicecentral.com/jailbreak-tools/all-ios-jailbreak-tools/" target="_blank" rel="noopener">[S1]</a> <a href="https://cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain" target="_blank" rel="noopener">[S19]</a> <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-20700" target="_blank" rel="noopener">[S20]</a> <a href="https://support.apple.com/en-us/126346" target="_blank" rel="noopener">[S26]</a></p>
+<p>iOS 27: Calif demonstrated root access after reboot on iOS 27.0.1, and later showed an iPhone Duo on iOS 27.1. The team did not publish a user-ready jailbreak or the complete chain. Apple released iOS 27.2 on 26 October 2026; Calif’s Stefan Esser said most jailbreak flaws were fixed.  <a href="https://support.apple.com/en-us/149230" target="_blank" rel="noopener">[S21]</a> <a href="https://www.itnews.com.au/news/apple-rains-on-mie-bypassing-iphone-jailbreak-parade-with-ios-update-629978" target="_blank" rel="noopener">[S22]</a> <a href="https://www.macrumors.com/2026/10/23/iphone-duo-jailbreak/" target="_blank" rel="noopener">[S23]</a> <a href="https://www.macrumors.com/2026/10/26/ios-27-2-security-fixes/" target="_blank" rel="noopener">[S38]</a></p>
+<h2>Part I — Historical timeline: iPhone OS 1 through iOS 9</h2>
+<p>Early jailbreak histories mix software flaws, bootloader techniques, filesystem tricks, and tool-specific implementation details. The Apple Wiki’s jailbreak and kernel indexes are useful maps, while the CVE records and original exploit reports should be used for technical conclusions.</p>
+<h3>iPhone OS 1 (2007)</h3>
+<p>iBoot cp-command exploit: AppTapp Installer and iBrickr used an iBoot command weakness to alter the device installation environment. This is an early bootloader/command abuse technique, not a modern kernel R/W exploit.  <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">[S7]</a></p>
+<p>libTiff — CVE-2006-3459: malformed TIFF image processing was used by AppSnapp / JailbreakMe 1.0. The vulnerability provided an initial userland entry point; it was adapted from earlier PSP-scene research. The source does not establish one iPhone-specific original discoverer, so attribution is left open.  <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">[S7]</a></p>
+<p>mknod and ramdisk modification: recorded in early jailbreak workflows (OktoPrep / ZiPhone). Treat these as filesystem/bootstrapping techniques, not as proof of independent OOB or kernel R/W flaws.  <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a> <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">[S7]</a></p>
+<h3>iPhone OS 2 (2008–2009)</h3>
+<p>ARM7 Go: used for tethered jailbreak on the second-generation iPod touch around iOS 2.1.1. It was device-specific; public catalogues do not consistently credit one individual finder.  <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">[S7]</a></p>
+<p>Pwnage / Pwnage 2.0: firmware and boot-chain modification techniques used by early iPhone/iPod touch jailbreak tools. Do not equate the tool name with a single CVE.  <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">[S7]</a></p>
+<h3>iPhone OS 3 (2009–2010)</h3>
+<p>iBoot environment-variable overflow — CVE-2009-2795: used by purplera1n for iPhone OS 3.0. The jailbreak chain also used the 0x24000 segment-overflow boot exploit on supported old-bootrom hardware. Tool author: George Hotz (geohot); separate vulnerability-discovery credit should be treated cautiously.  <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">[S7]</a> <a href="https://www.cve.org/CVERecord?id=CVE-2009-2795" target="_blank" rel="noopener">[S31]</a></p>
+<p>USB control-message exploit — CVE-2010-0038: used by blackra1n on iPhone OS 3.1.x with the 0x24000 segment-overflow technique. The public exploit index associates it with the blackra1n tool; individual researcher attribution is not fully established there.  <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">[S7]</a></p>
+<p>BPF_STX kernel-write exploit: part of the Spirit jailbreak chain for 3.1.2–3.2. It is a kernel write primitive, not itself a full browser-to-kernel chain.  <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">[S7]</a> <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a></p>
+<p>JailbreakMe 2.0 / Star: malformed CFF font parsing — CVE-2010-1797 — gave a userland code-execution entry; an incomplete-code-signing weakness and IOSurface kernel overflow — CVE-2010-2973 — completed privilege escalation. IOSurface exploit credit: comex.  <a href="https://nvd.nist.gov/vuln/detail/CVE-2010-1797" target="_blank" rel="noopener">[S11]</a> <a href="https://theapplewiki.com/wiki/IOSurface_Kernel_Exploit" target="_blank" rel="noopener">[S12]</a> <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">[S7]</a></p>
+<p>Packet Filter kernel exploit: used in the limera1n / greenpois0n era as a kernel-stage component. It is distinct from the BootROM bug that made limera1n especially notable.  <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a> <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">[S7]</a></p>
+<h3>iOS 4 (2010–2011)</h3>
+<p>JailbreakMe 2.0 continued the CFF + code-signing + IOSurface chain on iOS 4.0/4.0.1. The IOSurface overflow is the kernel-level component; the CFF flaw is the initial parsing entry point.  <a href="https://nvd.nist.gov/vuln/detail/CVE-2010-1797" target="_blank" rel="noopener">[S11]</a> <a href="https://theapplewiki.com/wiki/IOSurface_Kernel_Exploit" target="_blank" rel="noopener">[S12]</a> <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">[S7]</a></p>
+<p>JailbreakMe 3.0 / Saffron: T1 font integer overflow — CVE-2011-0226 — plus HFS legacy volume-name stack overflow. Public historical exploit indexes list these as the components used by that jailbreak.  <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">[S7]</a></p>
+<p>Other listed kernel/privilege issues include HFS legacy volume-name stack overflow, IOMobileFrameBuffer privilege escalation, ndrv_setspec integer overflow, and Packet Filter kernel exploitation. Discoverer credits are not consistently documented in the historical index.  <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a> <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">[S7]</a></p>
+<h3>iOS 5 (2011–2012)</h3>
+<p>Historical kernel index entries include HFS heap overflow, CVE-2012-0643, Packet Filter kernel exploit, and oob_entry. These are useful search handles, but source records should be checked individually before assigning a finder or claiming a generic KRW primitive.  <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a></p>
+<p>The Absinthe / redsn0w-era jailbreaks combined multiple userland and kernel/untethering techniques; the tool name alone does not identify a single vulnerability.  <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">[S7]</a></p>
+<h3>iOS 6 (2012–2013)</h3>
+<p>Historical kernel index entries include the Shebang trick, IOUSBDeviceFamily vulnerability, ARM exception-vector information leak, dynamic memmove locating, kernel memory write via ROP gadget, posix_spawn information leak / kernel exploit, and Mach message heap shaping.  <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a></p>
+<p>evasi0n and Absinthe used multi-bug chains rather than a single universal kernel vulnerability. For the public historical record, the Apple Wiki jailbreak-exploit index is a starting map; do not assign individual discovery credit where the source does not provide it.  <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">[S7]</a></p>
+<h3>iOS 7 (2013–2014)</h3>
+<p>The public kernel index lists Mach-O OSBundleHeaders information leak, break_early_random, oob_entry, and Trigon-Legacy. These names describe exploit building blocks or primitives; the public index does not consistently attach a CVE or individual finder to each.  <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a></p>
+<p>evasi0n7 / Pangu-era jailbreaks were exploit chains. Tool-team attribution is more defensible than naming a single original vulnerability discoverer when no primary report exists.  <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">[S7]</a></p>
+<h3>iOS 8 (2014–2015)</h3>
+<p>IOSharedDataQueue notification-port overwrite: the Apple Wiki identifies this as the kernel exploit used in the first Pangu jailbreak. Other listed components include mach_port_kobject, ptmx_get_ioctl, IOHIDFamily, and OSUnserialize information leaks.  <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a></p>
+<p>Pegasus kernel exploit appears in the historical index for this period; the later Pegasus/Trident chain documented by Citizen Lab is a separate multi-stage targeted-attack story and should not be collapsed into one jailbreak tool.  <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a></p>
+<h3>iOS 9 (2015–2016)</h3>
+<p>Public kernel index entries include IOHIDFamily use-after-free, IOMobileFrameBuffer, OSUnserialize information leak, mach_port_register, sock_port_2_legacy, and oob_entry. Specific researcher credits vary by implementation and public write-up.  <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a></p>
+<p>Pegasus/Trident is a useful example of a chained attack: browser entry, further exploit stages, then kernel compromise. Citizen Lab / Lookout documented the campaign; they are investigators/reporters, not necessarily the original exploit authors.  <a href="https://cloud.google.com/blog/topics/threat-intelligence/coruna-powerful-ios-exploit-kit" target="_blank" rel="noopener">[S18]</a></p>
+<h2>Part II — Kernel exploit research: iOS 10 through iOS 16</h2>
+<p>Google Project Zero’s Brandon Azad wrote a dedicated survey of public local-app iOS kernel exploits from iOS 10 through iOS 13. It explains the initial primitive and how exploit techniques turn it into kernel read/write. This is one of the best technical references in the catalogue.  <a href="https://projectzero.google/2020/06/a-survey-of-recent-ios-kernel-exploits.html" target="_blank" rel="noopener">[S8]</a></p>
+<h3>iOS 10 (2016–2017)</h3>
+<p>mach_voucher_extract_attr_recipe_trap — CVE-2017-2370: Ian Beer (Google Project Zero) documented a kernel heap-buffer overflow and an exploit path to arbitrary kernel read/write. Apple’s advisory says the flaw could allow an app to execute code with kernel privileges.  <a href="https://projectzero.google/2017/04/exception-oriented-exploitation-on-ios.html" target="_blank" rel="noopener">[S10]</a> <a href="https://support.apple.com/en-ie/103802" target="_blank" rel="noopener">[S27]</a> <a href="https://nvd.nist.gov/vuln/detail/CVE-2017-2370" target="_blank" rel="noopener">[S39]</a></p>
+<p>Other public index entries include set_dp_control_port, IOSurface and sock_port. They should be treated as distinct exploit families, not all as the same vulnerability.  <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a> <a href="https://projectzero.google/2020/06/a-survey-of-recent-ios-kernel-exploits.html" target="_blank" rel="noopener">[S8]</a></p>
+<h3>iOS 11 (2017–2018)</h3>
+<p>async_wake: Ian Beer’s IOSurfaceRootUserClient/Mach-port reference-counting exploit exploited a use-after-free / over-deallocation condition to obtain a dangling Mach-port primitive. It is a notable example of a kernel UAF being converted into a useful kernel object primitive.  <a href="https://projectzero.google/2020/06/a-survey-of-recent-ios-kernel-exploits.html" target="_blank" rel="noopener">[S8]</a> <a href="https://projectzero.google/2019/01/voucherswap-exploiting-mig-reference.html" target="_blank" rel="noopener">[S9]</a></p>
+<p>mptcp_usr_connectx (CVE-2018-4241) and getvolattrlist (CVE-2018-4243): Ian Beer’s public research covers kernel heap/memory corruption bugs from this era. The Project Zero survey gives context for how such primitives are turned into kernel R/W.  <a href="https://projectzero.google/2020/06/a-survey-of-recent-ios-kernel-exploits.html" target="_blank" rel="noopener">[S8]</a></p>
+<p>The libxpc sandbox-escape chain is a distinct privilege boundary issue: sandbox escape is not the same as kernel R/W, even when a larger chain later obtains kernel privileges.  <a href="https://projectzero.google/2020/06/a-survey-of-recent-ios-kernel-exploits.html" target="_blank" rel="noopener">[S8]</a></p>
+<h3>iOS 12 (2018–2019)</h3>
+<p>voucher_swap — CVE-2019-6225: Brandon Azad documented a MIG reference-counting flaw in XNU’s task_swap_mach_voucher() and demonstrated a fake kernel task port for arbitrary kernel memory read/write on iOS 12.1.2. @S0rryMybad independently discovered the bug.  <a href="https://projectzero.google/2019/01/voucherswap-exploiting-mig-reference.html" target="_blank" rel="noopener">[S9]</a></p>
+<p>SockPuppet — CVE-2019-8605: Ned Williamson’s kernel use-after-free research is a second major iOS 12-era kernel exploit reference. The broader kernel exploit survey compares different ways of building fake Mach ports and kernel R/W.  <a href="https://projectzero.google/2020/06/a-survey-of-recent-ios-kernel-exploits.html" target="_blank" rel="noopener">[S8]</a></p>
+<p>oob_timestamp and other OOB entries appear in the public kernel exploit index; do not infer arbitrary KRW from the OOB label alone.  <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a> <a href="https://projectzero.google/2020/06/a-survey-of-recent-ios-kernel-exploits.html" target="_blank" rel="noopener">[S8]</a></p>
+<h3>iOS 13 (2019–2020)</h3>
+<p>Neutron — CVE-2020-27932 and Dynamo — CVE-2020-27950: kernel privilege-escalation and information-disclosure components associated with Operation Triangulation. Kaspersky GReAT publicly investigated the attack; that is attribution for analysis/discovery reporting, not necessarily the original authorship of every exploit module.  <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a> <a href="https://cloud.google.com/blog/topics/threat-intelligence/coruna-powerful-ios-exploit-kit" target="_blank" rel="noopener">[S18]</a></p>
+<p>Other indexed names include tardy0n, FreeTheSandbox, cicuta_virosa and oob_events. FreeTheSandbox is explicitly sandbox-oriented; the remaining labels are kernel-exploit/index entries whose exact primitive and original researcher should be taken from their individual write-ups.  <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a> <a href="https://projectzero.google/2020/06/a-survey-of-recent-ios-kernel-exploits.html" target="_blank" rel="noopener">[S8]</a></p>
+<h3>iOS 14 (2020–2021)</h3>
+<p>Public exploit index entries include CVE-2021-1782, Pendulum, Photon, cicuta_virosa and early KFD PUAF variants. Photon later appears in the Coruna research as a privilege-escalation module; the Coruna report maps it to CVE-2023-32434 and notes Operation Triangulation overlap.  <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a> <a href="https://cloud.google.com/blog/topics/threat-intelligence/coruna-powerful-ios-exploit-kit" target="_blank" rel="noopener">[S18]</a> <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-32434" target="_blank" rel="noopener">[S32]</a></p>
+<p>PPL bypasses became a central constraint for app-based jailbreaks on A12+ devices as iOS 15.2-era protection changes arrived. A PPL bypass is a mitigation bypass, not a kernel R/W vulnerability by itself.  <a href="https://theapplewiki.com/wiki/PPL/SPTM_Bypasses" target="_blank" rel="noopener">[S25]</a></p>
+<h3>iOS 15 (2021–2022)</h3>
+<p>oobPCI — CVE-2022-26763: Linus Henze’s OOB memory access bug is specifically indexed as capable of kernel memory read/write. It is one of the clearest examples matching the requested OOB R/W + KRW category.  <a href="https://nvd.nist.gov/vuln/detail/CVE-2022-26763" target="_blank" rel="noopener">[S17]</a> <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a></p>
+<p>Other indexed kernel families: multicast_bytecopy, Photon, Gruber, weightBufs and KFD’s PhysPuppet / Smith / Landa. Their primitives differ; a label such as UAF or OOB does not automatically mean a fully general-purpose KRW exploit.  <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a> <a href="https://projectzero.google/2020/06/a-survey-of-recent-ios-kernel-exploits.html" target="_blank" rel="noopener">[S8]</a></p>
+<p>BadRecovery and tlbFail are PAC/PPL-related mitigation bypass research from this era. Gallium / dmaFail are also commonly discussed in PPL-bypass context. Do not classify them as standalone KRW unless a report demonstrates that primitive.  <a href="https://theapplewiki.com/wiki/PPL/SPTM_Bypasses" target="_blank" rel="noopener">[S25]</a> <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a></p>
+<h3>iOS 16 (2022–2023): iDevice Central / KFD research baseline</h3>
+<p>This is the main iDevice Central chapter. Its KFD status article gives a dated development timeline; its KFD technical explainer states that the project provides kernel-memory read/write primitives, but is not itself a finished jailbreak. The KFD project bundles physical-use-after-free approaches that create dangling page-table entries (PUAF), which are then used to construct kernel R/W.  <a href="https://idevicecentral.com/jailbreak-news/ios-16-jailbreak-status-and-eta/" target="_blank" rel="noopener">[S2]</a> <a href="https://idevicecentral.com/jailbreak-tools/download-kfd-jailbreak-exploit-ipa/" target="_blank" rel="noopener">[S3]</a> <a href="https://github.com/felix-pb/kfd" target="_blank" rel="noopener">[S16]</a></p>
+<p>KFD release (21 July 2023): the iDevice Central timeline identifies two kernel vulnerabilities, CVE-2023-23536 and CVE-2023-32434, and says a PPL bypass was still needed for a full jailbreak.  <a href="https://idevicecentral.com/jailbreak-news/ios-16-jailbreak-status-and-eta/" target="_blank" rel="noopener">[S2]</a> <a href="https://idevicecentral.com/jailbreak-tools/download-kfd-jailbreak-exploit-ipa/" target="_blank" rel="noopener">[S3]</a> <a href="https://github.com/felix-pb/kfd" target="_blank" rel="noopener">[S16]</a></p>
+<p>KFD variants: PhysPuppet, Smith and Landa. These are separate PUAF/physical-use-after-free methods within the wider KFD project, not three names for a complete jailbreak.  <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">[S6]</a> <a href="https://github.com/felix-pb/kfd" target="_blank" rel="noopener">[S16]</a></p>
+<p>KFD support as described by iDevice Central: iOS 15.0 through 16.5, plus 16.6 beta 1, with device support expanded through forks and offset-finder work. The article describes the early release and support matrix as it stood in July–September 2023.  <a href="https://idevicecentral.com/jailbreak-news/ios-16-jailbreak-status-and-eta/" target="_blank" rel="noopener">[S2]</a> <a href="https://idevicecentral.com/jailbreak-tools/download-kfd-jailbreak-exploit-ipa/" target="_blank" rel="noopener">[S3]</a></p>
+<p>Development timeline reported by iDevice Central: opa334 completed an arm64/arm64e fork on 31 July 2023; KFD forks added kernel slide, basic sandbox escape and file access features; /var access was reported on 22 August; experimental kfund followed on 28 August; PaleRa1n compatibility with 16.6.1 was reported on 8 September.  <a href="https://idevicecentral.com/jailbreak-news/ios-16-jailbreak-status-and-eta/" target="_blank" rel="noopener">[S2]</a></p>
+<p>Serotonin: iDevice Central reports a KFD puaf_landa-based semi-jailbreak for iOS 16.0–16.6.1 on modern A12+ devices, layered on TrollStore 2, RootHide Bootstrap and ElleKit. It is not equivalent to a traditional boot-ROM jailbreak.  <a href="https://idevicecentral.com/jailbreak-tools/how-to-install-serotonin-jailbreak/" target="_blank" rel="noopener">[S4]</a></p>
+<p>Dopamine 2: iDevice Central reports device-dependent support across iOS 15.0–16.6.1, with A15–A16 supported up to 16.5, A12–A14 up to 16.5.1, and A9–A11 up to 16.6.1. Its source describes a rootless, semi-tethered jailbreak integrating the KFD exploit option.  <a href="https://idevicecentral.com/jailbreak-news/dopamine-2-0-jailbreak-ipa/" target="_blank" rel="noopener">[S5]</a></p>
+<p>PaleRa1n: on checkm8-vulnerable A11-and-earlier hardware, the BootROM weakness enables a separate hardware-rooted path. Its supported iOS version can move forward because the underlying SecureROM bug is not patched by an iOS update.  <a href="https://idevicecentral.com/jailbreak-tools/all-ios-jailbreak-tools/" target="_blank" rel="noopener">[S1]</a> <a href="https://kb.cert.org/vuls/id/941987/" target="_blank" rel="noopener">[S13]</a></p>
+<h3>iDevice Central jailbreak-tool timeline through iOS 16</h3>
+<p>This table captures the historical tool coverage in iDevice Central’s all-versions guide. These are jailbreak tools or tool families, not names of the underlying vulnerabilities. Device, chip, firmware-build and tethering requirements vary; use the linked source and each tool’s own release notes before treating a range as universal.  <a href="https://idevicecentral.com/jailbreak-tools/all-ios-jailbreak-tools/" target="_blank" rel="noopener">[S1]</a></p>
+<div class="tbl-wrap"><table>
+<thead>
+<tr>
+<th><strong>iOS generation</strong></th>
+<th><strong>Tool families listed by iDevice Central</strong></th>
+<th><strong>Scope / qualification</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>iPhone OS 1–2</td>
+<td>AppTapp / iBrickr; Pwnage and Pwnage 2.0</td>
+<td>Early installer, iBoot/ramdisk and firmware-modification era. iDevice Central directs readers to TheiPhoneWiki for the most detailed earliest-version listings.</td>
+</tr>
+<tr>
+<td>iPhone OS 3–4</td>
+<td>redsn0w; Spirit; blackra1n; limera1n; greenpois0n; JailbreakMe 2.0 / 3.0</td>
+<td>Multiple browser, USB, kernel and boot-chain jailbreak paths; supported versions and devices differ by tool.</td>
+</tr>
+<tr>
+<td>iOS 5–6</td>
+<td>redsn0w; Absinthe 2; evasi0n; p0sixspwn</td>
+<td>iDevice Central lists redsn0w / Absinthe for iOS 5.1.1, evasi0n for iOS 6.0–6.1.2, and p0sixspwn for iOS 6.1.3–6.1.6.</td>
+</tr>
+<tr>
+<td>iOS 7</td>
+<td>evasi0n7; Pangu</td>
+<td>evasi0n7 covers the iOS 7.0 generation; Pangu is listed for iOS 7.1–7.1.2.</td>
+</tr>
+<tr>
+<td>iOS 8</td>
+<td>Pangu; TaiG; EtasonJB</td>
+<td>Pangu for iOS 8.0–8.1; TaiG for 8.1.3–8.4; EtasonJB for 8.4.1 on supported 32-bit devices.</td>
+</tr>
+<tr>
+<td>iOS 9</td>
+<td>Pangu; Home Depot; Phoenix; Blizzard; OpenPwnage</td>
+<td>The source separates support by minor version and 32-/64-bit devices, including Phoenix for 9.3.5–9.3.6 and Pangu for 9.2–9.3.3.</td>
+</tr>
+<tr>
+<td>iOS 10</td>
+<td>DoubleH3lix; Meridian; H3lix</td>
+<td>iDevice Central lists DoubleH3lix for 64-bit devices, Meridian through 10.3.3, and H3lix for 32-bit devices through the 10.3.x line.</td>
+</tr>
+<tr>
+<td>iOS 11</td>
+<td>unc0ver; Electra; LiberiOS</td>
+<td>The page lists unc0ver and Electra for the 11.0–11.4.1 family; LiberiOS is labelled a developer jailbreak with narrower support.</td>
+</tr>
+<tr>
+<td>iOS 12</td>
+<td>Chimera; unc0ver</td>
+<td>Listed for iOS 12.0–12.5.3; checkra1n also supports compatible older hardware where applicable.</td>
+</tr>
+<tr>
+<td>iOS 13</td>
+<td>unc0ver; Odyssey; checkra1n</td>
+<td>Listed for iOS 13.0–13.7, with checkra1n limited by its hardware exploit to compatible devices.</td>
+</tr>
+<tr>
+<td>iOS 14</td>
+<td>unc0ver; Taurine; checkra1n; OdysseyRa1n; Fugu14 + unc0ver</td>
+<td>The source lists device- and minor-version-specific ranges; Fugu14 is described as an untether component paired with unc0ver for certain A12–A14 devices.</td>
+</tr>
+<tr>
+<td>iOS 15</td>
+<td>Dopamine; Fugu15; XinaA15; PaleRa1n; nekoJailbreak / meowbrek2</td>
+<td>Dopamine/Fugu15/XinaA15 cover selected A12+ devices and builds; PaleRa1n covers checkm8-compatible A11-and-older devices. nekoJailbreak/meowbrek2 can re-enable a prior PaleRa1n jailbreak on listed builds.</td>
+</tr>
+<tr>
+<td>iOS 16</td>
+<td>Dopamine 2; Serotonin; PaleRa1n; NathanLR</td>
+<td>Dopamine 2 is device/build dependent; Serotonin is a semi-jailbreak/bootstrap route; PaleRa1n covers checkm8 devices; iDevice Central lists NathanLR for 16.5.1–16.6.1. KFD is an underlying primitive used by some of these paths, not a standalone jailbreak.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The iDevice Central page’s earliest OS 1 and OS 2 sections refer readers elsewhere rather than supplying a complete list of tools for those releases. The table is therefore a faithful summary of its version guide, not a claim that it is a complete history of every jailbreak ever released.  <a href="https://idevicecentral.com/jailbreak-tools/all-ios-jailbreak-tools/" target="_blank" rel="noopener">[S1]</a> <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">[S7]</a></p>
+<h2>Part III — iOS 17 through iOS 27</h2>
+<p>For iOS 17 onward, this report uses iDevice Central for the public jailbreak-status snapshot and Google Threat Intelligence for the strongest exploit-chain technical material. The distinction is important: an observed spyware exploit kit is evidence of exploitation, not proof that a supported jailbreak tool exists.  <a href="https://idevicecentral.com/jailbreak-tools/all-ios-jailbreak-tools/" target="_blank" rel="noopener">[S1]</a> <a href="https://cloud.google.com/blog/topics/threat-intelligence/coruna-powerful-ios-exploit-kit" target="_blank" rel="noopener">[S18]</a> <a href="https://cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain" target="_blank" rel="noopener">[S19]</a></p>
+<h3>iOS 17 (2023–2024): Coruna and mitigation bypasses</h3>
+<p>Google Threat Intelligence’s 3 March 2026 report says Coruna contained five full iOS exploit chains and 23 exploits, targeting iOS 13.0 through 17.2.1. Its table names the exploits, affected versions, fixes and CVEs. Google discovered and analysed the kit in threat campaigns; it does not claim to be the kit’s original developer.  <a href="https://cloud.google.com/blog/topics/threat-intelligence/coruna-powerful-ios-exploit-kit" target="_blank" rel="noopener">[S18]</a></p>
+<div class="tbl-wrap"><table>
+<thead>
+<tr>
+<th><strong>Category</strong></th>
+<th><strong>Coruna codename</strong></th>
+<th><strong>Reported target / fix</strong></th>
+<th><strong>CVE</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WebContent R/W</td>
+<td>buffout</td>
+<td>iOS 13–15.1.1; fixed 15.2</td>
+<td>CVE-2021-30952</td>
+</tr>
+<tr>
+<td>WebContent R/W</td>
+<td>jacurutu</td>
+<td>iOS 15.2–15.5; fixed 15.6</td>
+<td>CVE-2022-48503</td>
+</tr>
+<tr>
+<td>WebContent R/W</td>
+<td>bluebird</td>
+<td>iOS 15.6–16.1.2; fixed 16.2</td>
+<td>No CVE listed</td>
+</tr>
+<tr>
+<td>WebContent R/W</td>
+<td>terrorbird</td>
+<td>iOS 16.2–16.5.1; fixed 16.6</td>
+<td>CVE-2023-43000</td>
+</tr>
+<tr>
+<td>WebContent R/W</td>
+<td>cassowary</td>
+<td>iOS 16.6–17.2.1; fixed 16.7.5 / 17.3</td>
+<td>CVE-2024-23222</td>
+</tr>
+<tr>
+<td>WebContent PAC bypass</td>
+<td>breezy</td>
+<td>iOS 13–14.x</td>
+<td>No CVE listed</td>
+</tr>
+<tr>
+<td>WebContent PAC bypass</td>
+<td>breezy15</td>
+<td>iOS 15–16.2</td>
+<td>No CVE listed</td>
+</tr>
+<tr>
+<td>WebContent PAC bypass</td>
+<td>seedbell</td>
+<td>iOS 16.3–16.5.1</td>
+<td>No CVE listed</td>
+</tr>
+<tr>
+<td>WebContent PAC bypass</td>
+<td>seedbell_16_6</td>
+<td>iOS 16.6–16.7.12</td>
+<td>No CVE listed</td>
+</tr>
+<tr>
+<td>WebContent PAC bypass</td>
+<td>seedbell_17</td>
+<td>iOS 17–17.2.1</td>
+<td>No CVE listed</td>
+</tr>
+<tr>
+<td>WebContent sandbox escape</td>
+<td>IronLoader</td>
+<td>iOS 16.0–16.3.1; iOS 16.4 on A12 or older; fixed 15.7.8 / 16.5</td>
+<td>CVE-2023-32409</td>
+</tr>
+<tr>
+<td>WebContent sandbox escape</td>
+<td>NeuronLoader</td>
+<td>iOS 16.4–16.6.1 on A13–A16; fixed 17.0</td>
+<td>No CVE listed</td>
+</tr>
+<tr>
+<td>Privilege escalation</td>
+<td>Neutron</td>
+<td>iOS 13.x; fixed 14.2</td>
+<td>CVE-2020-27932</td>
+</tr>
+<tr>
+<td>Privilege escalation / info leak</td>
+<td>Dynamo</td>
+<td>iOS 13.x; fixed 14.2</td>
+<td>CVE-2020-27950</td>
+</tr>
+<tr>
+<td>Privilege escalation</td>
+<td>Pendulum</td>
+<td>iOS 14–14.4.x; fixed 14.7</td>
+<td>No CVE listed</td>
+</tr>
+<tr>
+<td>Privilege escalation</td>
+<td>Photon</td>
+<td>iOS 14.5–15.7.6; fixed 15.7.7 / 16.5.1</td>
+<td>CVE-2023-32434</td>
+</tr>
+<tr>
+<td>Privilege escalation</td>
+<td>Parallax</td>
+<td>iOS 16.4–16.7; fixed 17.0</td>
+<td>CVE-2023-41974</td>
+</tr>
+<tr>
+<td>Privilege escalation</td>
+<td>Gruber</td>
+<td>iOS 15.2–17.2.1; fixed 16.7.6 / 17.3</td>
+<td>No CVE listed</td>
+</tr>
+<tr>
+<td>PPL bypass</td>
+<td>Quark</td>
+<td>iOS 13.x; fixed 14.5</td>
+<td>No CVE listed</td>
+</tr>
+<tr>
+<td>PPL bypass</td>
+<td>Gallium</td>
+<td>iOS 14.x; fixed 15.7.8 / 16.6</td>
+<td>CVE-2023-38606</td>
+</tr>
+<tr>
+<td>PPL bypass</td>
+<td>Carbone</td>
+<td>iOS 15.0–16.7.6; fixed 17.0</td>
+<td>No CVE listed</td>
+</tr>
+<tr>
+<td>PPL bypass</td>
+<td>Sparrow</td>
+<td>iOS 17.0–17.3; fixed 16.7.6 / 17.4</td>
+<td>CVE-2024-23225</td>
+</tr>
+<tr>
+<td>PPL bypass</td>
+<td>Rocket</td>
+<td>iOS 17.1–17.4; fixed 16.7.8 / 17.5</td>
+<td>CVE-2024-23296</td>
+</tr>
+</tbody>
+</table></div>
+<p>These 23 entries are the rows enumerated by Google’s published Coruna table. The report says some CVE associations may be revised as analysis continues. “WebContent R/W” is browser-renderer memory R/W, not kernel R/W. “PPL bypass” is a mitigation bypass, not a kernel memory primitive by itself.  <a href="https://cloud.google.com/blog/topics/threat-intelligence/coruna-powerful-ios-exploit-kit" target="_blank" rel="noopener">[S18]</a></p>
+<p>iDevice Central’s October 2026 status page calls Coruna a Safari-based “jailbreak” for iOS 17.0–17.2.1, but Google’s primary research describes a multi-stage exploit kit used by threat actors and associated malicious payloads. This report therefore classifies Coruna as an exploit kit / attack chain, not a public community jailbreak installer.  <a href="https://idevicecentral.com/jailbreak-tools/all-ios-jailbreak-tools/" target="_blank" rel="noopener">[S1]</a> <a href="https://cloud.google.com/blog/topics/threat-intelligence/coruna-powerful-ios-exploit-kit" target="_blank" rel="noopener">[S18]</a></p>
+<p>Other iDevice Central status entries: the article mentions NathanLR 2.0 as a semi-jailbreak for iOS 17.0. Its current page has conflicting statements about Dopamine support: the summary at the top lists 15.0–17.3.1 for A14–A17, but the detailed historical section says 17.0.1–17.7 is not jailbreakable (with NathanLR called out for 17.0). Treat this as an unresolved editorial inconsistency and verify a device/build against the tool’s own release notes.  <a href="https://idevicecentral.com/jailbreak-tools/all-ios-jailbreak-tools/" target="_blank" rel="noopener">[S1]</a> <a href="https://idevicecentral.com/what-ios-version-can-be-jailbroken-right-now/" target="_blank" rel="noopener">[S37]</a></p>
+<h3>iOS 18 (2024–2025): DarkSword</h3>
+<p>Google Threat Intelligence’s 18 March 2026 report identifies DarkSword as a full-chain exploit targeting iOS 18.4–18.7. The chain uses six vulnerabilities and ends in full kernel privileges. The report was produced with Lookout and iVerify; the original exploit developers are not individually identified in the public report.  <a href="https://cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain" target="_blank" rel="noopener">[S19]</a></p>
+<div class="tbl-wrap"><table>
+<thead>
+<tr>
+<th><strong>CVE</strong></th>
+<th><strong>Stage / security impact</strong></th>
+<th><strong>Patch / observed use</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CVE-2025-31277</td>
+<td>JavaScriptCore JIT/type-confusion memory corruption; WebKit RCE entry</td>
+<td>Patched iOS 18.6; not reported as zero-day</td>
+</tr>
+<tr>
+<td>CVE-2026-20700</td>
+<td>dyld user-mode PAC bypass; lets memory-write capability progress to code execution</td>
+<td>Patched iOS 26.3; exploited as zero-day in DarkSword</td>
+</tr>
+<tr>
+<td>CVE-2025-43529</td>
+<td>JavaScriptCore DFG/GC memory corruption; R/W primitives in WebContent</td>
+<td>Patched iOS 18.7.3 and 26.2; exploited as zero-day</td>
+</tr>
+<tr>
+<td>CVE-2025-14174</td>
+<td>ANGLE/WebGL OOB memory operations; escape from WebContent into GPU process</td>
+<td>Patched iOS 18.7.3 and 26.2; exploited as zero-day</td>
+</tr>
+<tr>
+<td>CVE-2025-43510</td>
+<td>XNU copy-on-write memory-management bug; GPU sandbox escape to mediaplaybackd</td>
+<td>Patched iOS 18.7.2 and 26.1</td>
+</tr>
+<tr>
+<td>CVE-2025-43520</td>
+<td>XNU VFS kernel race; final physical/virtual memory R/W primitive</td>
+<td>Patched iOS 18.7.2 and 26.1</td>
+</tr>
+</tbody>
+</table></div>
+<p>Key classification: CVE-2025-14174 and CVE-2025-43510 are sandbox-escape stages; CVE-2025-43520 is the final kernel memory R/W primitive; CVE-2026-20700 is a user-mode PAC bypass. The JavaScriptCore bugs are browser-process R/W / code-execution components. These are distinct capabilities in one chain.  <a href="https://cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain" target="_blank" rel="noopener">[S19]</a> <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-20700" target="_blank" rel="noopener">[S20]</a></p>
+<h3>iOS 19–25: version numbering note</h3>
+<p>Apple moved from iOS 18 to the iOS 26 naming generation; there were no public major releases named iOS 19, 20, 21, 22, 23, 24 or 25. Those numbers should not be populated with invented release rows. The exploit components above may still have been patched in the iOS 26 line.  <a href="https://cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain" target="_blank" rel="noopener">[S19]</a> <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-20700" target="_blank" rel="noopener">[S20]</a></p>
+<h3>iOS 26 (2025–2026): DarkSword patch carry-over and jailbreak-status caveat</h3>
+<p>DarkSword-related patches crossed into iOS 26: CVE-2025-43510 and CVE-2025-43520 were patched in 26.1; CVE-2025-43529 and CVE-2025-14174 in 26.2; CVE-2026-20700 in 26.3. iOS 26.3’s Apple advisory describes CVE-2026-20700 as a dyld memory-corruption issue: an attacker who already has memory-write capability may execute arbitrary code.  <a href="https://cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain" target="_blank" rel="noopener">[S19]</a> <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-20700" target="_blank" rel="noopener">[S20]</a> <a href="https://support.apple.com/en-us/126346" target="_blank" rel="noopener">[S26]</a></p>
+<p>The iDevice Central page’s top summary lists Dopamine support through iOS 26.0–26.0.1 for A8–A13, but its detailed A12+ section says iOS 26.0–26.2 has no jailbreak tool. These two statements conflict; do not treat the summary line as universal support for modern A12+ devices.  <a href="https://idevicecentral.com/jailbreak-tools/all-ios-jailbreak-tools/" target="_blank" rel="noopener">[S1]</a></p>
+<p>Its same detailed page says no public jailbreak tool for iOS 26.0–26.2 on A12+ devices. For exact current status, check the official release page and device-specific compatibility rather than relying on a single aggregate status line.  <a href="https://idevicecentral.com/jailbreak-tools/all-ios-jailbreak-tools/" target="_blank" rel="noopener">[S1]</a></p>
+<h3>iOS 27 (2026): Calif demonstrations and iOS 27.2 fixes</h3>
+<p>16 October 2026: Calif demonstrated an untethered root jailbreak on an iPhone 18 Pro running iOS 27.0.1 at Hexacon. The device rebooted and root access remained available. This is a public demonstration, not a published end-user jailbreak tool.  <a href="https://www.itnews.com.au/news/apple-rains-on-mie-bypassing-iphone-jailbreak-parade-with-ios-update-629978" target="_blank" rel="noopener">[S22]</a> <a href="https://www.macrumors.com/2026/10/23/iphone-duo-jailbreak/" target="_blank" rel="noopener">[S23]</a></p>
+<p>23 October 2026: Calif also demonstrated an iPhone Duo on iOS 27.1 jailbroken on launch day. Reports say Calif did not intend to release an end-user tool; technical details of the complete chain were not made public.  <a href="https://www.macrumors.com/2026/10/23/iphone-duo-jailbreak/" target="_blank" rel="noopener">[S23]</a> <a href="https://www.itnews.com.au/news/apple-rains-on-mie-bypassing-iphone-jailbreak-parade-with-ios-update-629978" target="_blank" rel="noopener">[S22]</a></p>
+<p>26 October 2026: Apple released iOS 27.2, whose security advisory lists many fixes. Calif researcher Stefan Esser told iTnews that most flaws involved in the jailbreak had been fixed. Apple’s advisory acknowledges Calif-affiliated researchers on multiple bug reports, but public documents do not map each credited CVE to a specific stage in the jailbreak chain.  <a href="https://support.apple.com/en-us/149230" target="_blank" rel="noopener">[S21]</a> <a href="https://www.itnews.com.au/news/apple-rains-on-mie-bypassing-iphone-jailbreak-parade-with-ios-update-629978" target="_blank" rel="noopener">[S22]</a> <a href="https://www.macrumors.com/2026/10/26/ios-27-2-security-fixes/" target="_blank" rel="noopener">[S38]</a></p>
+<p>Selected iOS 27.2 fixes directly relevant to the requested categories (all are patched issues, not proof of a currently working exploit):</p>
+<div class="tbl-wrap"><table>
+<thead>
+<tr>
+<th><strong>Class</strong></th>
+<th><strong>CVE</strong></th>
+<th><strong>Apple advisory impact and credited researcher(s)</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sandbox escape</td>
+<td>CVE-2026-113897</td>
+<td>WebKit Process Model: Apple says a remote attacker may be able to break out of the Web Content sandbox. Credits: Luke Francis and Jackson Kuja.</td>
+</tr>
+<tr>
+<td>Kernel OOB write / kernel write</td>
+<td>CVE-2026-112507</td>
+<td>Kernel out-of-bounds write; an app may be able to write kernel memory. Credit: Tim Michaud (Aginor.ai).</td>
+</tr>
+<tr>
+<td>Kernel OOB read</td>
+<td>CVE-2026-112515</td>
+<td>IOHIDFamily out-of-bounds read; Apple says an attacker may read kernel memory. Credits: Charles Stevenson, Seung Je Seong, Mathis Mansière.</td>
+</tr>
+<tr>
+<td>Kernel UAF / corruption</td>
+<td>CVE-2026-84495</td>
+<td>Kernel use-after-free; may allow kernel-memory corruption/write. Credit: Wang Yu.</td>
+</tr>
+<tr>
+<td>Kernel UAF / corruption</td>
+<td>CVE-2026-112474</td>
+<td>Kernel use-after-free; kernel memory write/corruption impact. Credits: Billy Jheng Bing Jhong and Pan Zhenpeng (STAR Labs SG).</td>
+</tr>
+<tr>
+<td>Kernel race / corruption</td>
+<td>CVE-2026-112459</td>
+<td>IOMobileFrameBuffer race condition; app may corrupt kernel memory. Credits: Lily Cohl and an anonymous researcher.</td>
+</tr>
+<tr>
+<td>Kernel UAF / corruption</td>
+<td>CVE-2026-65350</td>
+<td>Kernel use-after-free; kernel memory corruption. Credits: Nebula Security, Tim Michaud and Xinru Chi.</td>
+</tr>
+<tr>
+<td>Kernel UAF / corruption</td>
+<td>CVE-2026-112679</td>
+<td>Kernel use-after-free; kernel memory corruption. Credits: Billy Jheng Bing Jhong and Pan Zhenpeng (STAR Labs SG).</td>
+</tr>
+<tr>
+<td>Kernel memory disclosure</td>
+<td>CVE-2026-113910</td>
+<td>Compression memory-initialization issue; app may disclose kernel memory. Credit: Tucker Willenborg.</td>
+</tr>
+<tr>
+<td>Kernel layout info leak</td>
+<td>CVE-2026-112665</td>
+<td>Kernel information disclosure; app may determine kernel memory layout. Credit: Will Estes.</td>
+</tr>
+<tr>
+<td>Kernel UAF / corruption</td>
+<td>CVE-2026-112517</td>
+<td>Kernel use-after-free; may corrupt kernel memory. Credits include Pasquale Scola, Wout van der Ploeg, John Lussier, Cem Onat Karagun and an anonymous researcher.</td>
+</tr>
+<tr>
+<td>Kernel UAF / corruption</td>
+<td>CVE-2026-112514</td>
+<td>Kernel use-after-free; may corrupt kernel memory. Credits include Marc Newlin, Billy Jheng Bing Jhong, Pan Zhenpeng and greenbynox.</td>
+</tr>
+<tr>
+<td>Kernel OOB write</td>
+<td>CVE-2026-112689</td>
+<td>AVEVideoEncoder OOB write; app may corrupt kernel memory. Credit: Franco Belman, Blackwing Intelligence.</td>
+</tr>
+<tr>
+<td>CoW memory integrity</td>
+<td>CVE-2026-112576</td>
+<td>Kernel copy-on-write memory integrity issue; app may cause unexpected changes to CoW memory. Credit: Pedro Pinho.</td>
+</tr>
+<tr>
+<td>Calif credit; process memory</td>
+<td>CVE-2026-113950</td>
+<td>CoreGraphics OOB write while parsing a crafted font; process memory corruption. Credits: Substrate and Stefan Esser (Calif). This is not identified as a kernel primitive.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Apple’s 27.2 advisory includes additional OOB, use-after-free, race and WebKit findings beyond this selected list. The table above is intentionally limited to entries whose published impact is most relevant to sandbox escape, kernel read/write, kernel memory disclosure, or Calif attribution. A patch advisory describes what was fixed; it does not prove that a particular entry was used in the Calif jailbreak.  <a href="https://support.apple.com/en-us/149230" target="_blank" rel="noopener">[S21]</a> <a href="https://www.itnews.com.au/news/apple-rains-on-mie-bypassing-iphone-jailbreak-parade-with-ios-update-629978" target="_blank" rel="noopener">[S22]</a></p>
+<h2>Part IV — Hardware-rooted exploits: BootROM, SecureROM and SEPROM</h2>
+<p>Hardware exploits are chip/ROM specific. A BootROM flaw is in early immutable code stored in the processor; updating iOS generally cannot replace it. These bugs still do not automatically yield a persistent jailbreak or unlock Secure Enclave-protected data. checkm8, for example, requires physical access and DFU mode, and its exploited session is not persistent after a normal reboot.  <a href="https://kb.cert.org/vuls/id/941987/" target="_blank" rel="noopener">[S13]</a></p>
+<div class="tbl-wrap"><table>
+<thead>
+<tr>
+<th><strong>Exploit</strong></th>
+<th><strong>Hardware scope</strong></th>
+<th><strong>Impact / limitation</strong></th>
+<th><strong>Researcher / credit</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>iBoot cp-command weakness</td>
+<td>Early iPhone / iPhone OS 1 era</td>
+<td>Bootloader command/installation environment abuse. Not a SecureROM KRW exploit.</td>
+<td>Individual attribution not clearly documented in the source index.</td>
+</tr>
+<tr>
+<td>0x24000 Segment Overflow / 24kpwn</td>
+<td>Old-bootrom iPhone 3GS and iPod touch 2G</td>
+<td>Bootrom/segment-loading path used as an untether component; hardware revision matters.</td>
+<td>Early jailbreak-scene attribution; individual finder not consistently recorded.</td>
+</tr>
+<tr>
+<td>steaks4uce</td>
+<td>iPod touch 2G, certain bootrom revisions</td>
+<td>USB DFU/boot exploit for tethered code execution.</td>
+<td>Historical tool sources; individual discovery credit unclear.</td>
+</tr>
+<tr>
+<td>limera1n</td>
+<td>iPhone 3GS, iPhone 4, iPod touch 3G/4G, iPad and related older devices</td>
+<td>BootROM-level exploit used to enter pwned DFU / run unsigned boot stages.</td>
+<td>George Hotz (geohot), exploit/tool author.</td>
+</tr>
+<tr>
+<td>SHAtter</td>
+<td>A4 generation hardware</td>
+<td>BootROM exploit family for unsigned boot code.</td>
+<td>Chronic Dev Team; individual finder attribution is not consistent across sources.</td>
+</tr>
+<tr>
+<td>alloc8 — CVE-2019-9536</td>
+<td>iPhone 3GS, both old and new bootrom revisions listed in write-up</td>
+<td>BootROM malloc bug; allows arbitrary firmware installation.</td>
+<td>axi0mX; original write-up is public on GitHub.</td>
+</tr>
+<tr>
+<td>checkm8 — CERT/CC VU#941987</td>
+<td>A5–A11 SoCs (iPhone 4S through iPhone X and other Apple products)</td>
+<td>SecureROM use-after-free during DFU; arbitrary code execution at boot. Physical access / DFU required; exploit session not persistent after reboot.</td>
+<td>axi0mX developed the public exploit; CERT/CC documents the affected chips and constraints.</td>
+</tr>
+<tr>
+<td>blackbird</td>
+<td>A8, A9, A10 and T2 SEP hardware</td>
+<td>SEPROM flaw that can run unsigned code in the Secure Enclave Processor under preconditions; requires code execution on another core before TZ0 lock.</td>
+<td>windknown and littlelailo independently.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Do not confuse the application processor kernel with the Secure Enclave Processor (SEP). A SEPROM exploit is not automatically a jailbreak, and a BootROM exploit is not automatically kernel R/W. The checkm8 vulnerability is not patchable in the immutable ROM, but its use still depends on physical DFU access and supported hardware.  <a href="https://kb.cert.org/vuls/id/941987/" target="_blank" rel="noopener">[S13]</a> <a href="https://github.com/axi0mX/alloc8" target="_blank" rel="noopener">[S14]</a> <a href="https://theapplewiki.com/wiki/Blackbird_Exploit" target="_blank" rel="noopener">[S15]</a> <a href="https://nvd.nist.gov/vuln/detail/CVE-2019-9536" target="_blank" rel="noopener">[S24]</a></p>
+<h2>Part V — Researcher and team credit index</h2>
+<div class="tbl-wrap"><table>
+<thead>
+<tr>
+<th><strong>Researcher / team</strong></th>
+<th><strong>Publicly associated work (role qualified)</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>comex</td>
+<td>IOSurface kernel exploit and JailbreakMe-era exploitation credit; CFF/JailbreakMe 2.0 exploit development.</td>
+</tr>
+<tr>
+<td>George Hotz (geohot)</td>
+<td>purplera1n / limera1n-era jailbreak and BootROM exploit implementation.</td>
+</tr>
+<tr>
+<td>Ian Beer</td>
+<td>CVE-2017-2370; iOS 10–11 kernel exploitation research; Project Zero technical write-ups.</td>
+</tr>
+<tr>
+<td>Brandon Azad</td>
+<td>voucher_swap / CVE-2019-6225; iOS kernel exploit survey; oob_timestamp research.</td>
+</tr>
+<tr>
+<td>S0rryMybad</td>
+<td>Independent discovery credit for CVE-2019-6225 (voucher_swap).</td>
+</tr>
+<tr>
+<td>Ned Williamson</td>
+<td>SockPuppet / CVE-2019-8605.</td>
+</tr>
+<tr>
+<td>axi0mX</td>
+<td>alloc8 / CVE-2019-9536 and checkm8 SecureROM exploit.</td>
+</tr>
+<tr>
+<td>windknown and littlelailo</td>
+<td>Independent discoverers of blackbird SEPROM exploit.</td>
+</tr>
+<tr>
+<td>Linus Henze</td>
+<td>oobPCI / CVE-2022-26763 and PPL/PAC bypass research such as badRecovery / tlbFail.</td>
+</tr>
+<tr>
+<td>Félix Poulin-Bélanger / felix-pb</td>
+<td>KFD / PUAF research and project authorship; PhysPuppet, Smith, Landa family attribution.</td>
+</tr>
+<tr>
+<td>opa334 / Lars Fröder</td>
+<td>Dopamine jailbreak development and KFD integration/fork work.</td>
+</tr>
+<tr>
+<td>GeoSn0w</td>
+<td>iDevice Central editorial research, status timelines and KFD/Dopamine/Serotonin coverage; not necessarily the discoverer of the underlying kernel bugs.</td>
+</tr>
+<tr>
+<td>Google Project Zero</td>
+<td>Public technical research and original vulnerability disclosure for several iOS kernel exploit chains.</td>
+</tr>
+<tr>
+<td>Google Threat Intelligence Group</td>
+<td>Discovery, analysis and publication of Coruna and DarkSword campaign/exploit-kit research; original kit developers not identified.</td>
+</tr>
+<tr>
+<td>Calif / Stefan Esser</td>
+<td>iOS 27.0.1 / 27.1 jailbreak demonstrations; Apple security advisory credits include Calif-associated researchers. Full chain remains undisclosed.</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Important corrections and cautions</h2>
+<p>A vulnerability, exploit primitive, jailbreak tool and full exploit chain are different things. For example, KFD gives kernel memory R/W primitives but still needs mitigation bypasses and integration to become a jailbreak.  <a href="https://idevicecentral.com/jailbreak-news/ios-16-jailbreak-status-and-eta/" target="_blank" rel="noopener">[S2]</a> <a href="https://idevicecentral.com/jailbreak-tools/download-kfd-jailbreak-exploit-ipa/" target="_blank" rel="noopener">[S3]</a> <a href="https://github.com/felix-pb/kfd" target="_blank" rel="noopener">[S16]</a></p>
+<p>OOB does not automatically mean arbitrary memory access. It may provide a bounded read/write, a crash, a kernel-memory disclosure, or a kernel write. Use Apple’s stated impact or a technical report to determine which.  <a href="https://projectzero.google/2020/06/a-survey-of-recent-ios-kernel-exploits.html" target="_blank" rel="noopener">[S8]</a> <a href="https://nvd.nist.gov/vuln/detail/CVE-2022-26763" target="_blank" rel="noopener">[S17]</a> <a href="https://support.apple.com/en-us/149230" target="_blank" rel="noopener">[S21]</a></p>
+<p>PAC/PPL/SPTM bypasses are mitigation bypasses. They may be essential in a jailbreak chain but are not equivalent to kernel R/W. They must be recorded separately.  <a href="https://theapplewiki.com/wiki/PPL/SPTM_Bypasses" target="_blank" rel="noopener">[S25]</a> <a href="https://cloud.google.com/blog/topics/threat-intelligence/coruna-powerful-ios-exploit-kit" target="_blank" rel="noopener">[S18]</a> <a href="https://cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain" target="_blank" rel="noopener">[S19]</a></p>
+<p>The Coruna and DarkSword exploit kits were used in observed malicious campaigns. They are valuable research artefacts, but calling them “jailbreak apps” is misleading.  <a href="https://cloud.google.com/blog/topics/threat-intelligence/coruna-powerful-ios-exploit-kit" target="_blank" rel="noopener">[S18]</a> <a href="https://cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain" target="_blank" rel="noopener">[S19]</a></p>
+<p>iDevice Central’s aggregate status page contains inconsistent statements for some newer-version support ranges. Its dated historical coverage is useful, but compatibility should be checked against the specific release, device SoC and tool changelog.  <a href="https://idevicecentral.com/jailbreak-tools/all-ios-jailbreak-tools/" target="_blank" rel="noopener">[S1]</a> <a href="https://idevicecentral.com/jailbreak-news/dopamine-2-0-jailbreak-ipa/" target="_blank" rel="noopener">[S5]</a></p>
+<p>For iOS 27, Calif’s root demonstrations are real public reports, but the exact vulnerabilities and chain are not publicly disclosed in full. Apple’s 27.2 advisory cannot be used to map each CVE to the jailbreak unless a researcher explicitly confirms that mapping.  <a href="https://support.apple.com/en-us/149230" target="_blank" rel="noopener">[S21]</a> <a href="https://www.itnews.com.au/news/apple-rains-on-mie-bypassing-iphone-jailbreak-parade-with-ios-update-629978" target="_blank" rel="noopener">[S22]</a> <a href="https://www.macrumors.com/2026/10/23/iphone-duo-jailbreak/" target="_blank" rel="noopener">[S23]</a></p>
+<h2>Research sources and full technical reading</h2>
+<p>The linked references below are arranged by primary research value. iDevice Central provides the requested jailbreak-history and tool-status baseline; Apple advisories and NIST provide official patch/CVE records; Google Project Zero and Google Threat Intelligence provide deeper exploit mechanics; original repositories preserve researcher-authored technical detail.</p>
+<h3>iDevice Central — requested jailbreak research</h3>
+<p>S1 — <a href="https://idevicecentral.com/jailbreak-tools/all-ios-jailbreak-tools/" target="_blank" rel="noopener">iDevice Central — All iOS Jailbreak Tools (updated Oct 19, 2026)</a></p>
+<p>S2 — <a href="https://idevicecentral.com/jailbreak-news/ios-16-jailbreak-status-and-eta/" target="_blank" rel="noopener">iDevice Central — iOS 16 KFD status and development timeline</a></p>
+<p>S3 — <a href="https://idevicecentral.com/jailbreak-tools/download-kfd-jailbreak-exploit-ipa/" target="_blank" rel="noopener">iDevice Central — KFD exploit explained / compiled release</a></p>
+<p>S4 — <a href="https://idevicecentral.com/jailbreak-tools/how-to-install-serotonin-jailbreak/" target="_blank" rel="noopener">iDevice Central — Serotonin for iOS 16.0–16.6.1</a></p>
+<p>S5 — <a href="https://idevicecentral.com/jailbreak-news/dopamine-2-0-jailbreak-ipa/" target="_blank" rel="noopener">iDevice Central — Dopamine 2.2.2 for iOS 15.0–16.6.1</a></p>
+<p>S29 — <a href="https://idevicecentral.com/jailbreak-news/new-taurine-jailbreak-for-ios-14-ios-14-8-1-with-kfd-support-released/" target="_blank" rel="noopener">iDevice Central — Taurine updated with KFD support</a></p>
+<p>S30 — <a href="https://idevicecentral.com/jailbreak-news/why-checkra1n-doesnt-work-on-ios-15/" target="_blank" rel="noopener">iDevice Central — CheckRa1n and iOS 15 / checkm8 context</a></p>
+<p>S37 — <a href="https://idevicecentral.com/what-ios-version-can-be-jailbroken-right-now/" target="_blank" rel="noopener">iDevice Central — Jailbreak status finder</a></p>
+<h3>Historical exploit catalogues</h3>
+<p>S6 — <a href="https://theapplewiki.com/wiki/Kernel_Exploits" target="_blank" rel="noopener">The Apple Wiki — Kernel Exploits index</a></p>
+<p>S7 — <a href="https://theapplewiki.com/wiki/Jailbreak_Exploits" target="_blank" rel="noopener">The Apple Wiki — Jailbreak Exploits index</a></p>
+<h3>Original kernel / exploit research</h3>
+<p>S8 — <a href="https://projectzero.google/2020/06/a-survey-of-recent-ios-kernel-exploits.html" target="_blank" rel="noopener">Google Project Zero — A survey of recent iOS kernel exploits (iOS 10–13)</a></p>
+<p>S9 — <a href="https://projectzero.google/2019/01/voucherswap-exploiting-mig-reference.html" target="_blank" rel="noopener">Google Project Zero — voucher_swap / CVE-2019-6225</a></p>
+<p>S10 — <a href="https://projectzero.google/2017/04/exception-oriented-exploitation-on-ios.html" target="_blank" rel="noopener">Google Project Zero — Exception-oriented exploitation / CVE-2017-2370</a></p>
+<p>S12 — <a href="https://theapplewiki.com/wiki/IOSurface_Kernel_Exploit" target="_blank" rel="noopener">The Apple Wiki — IOSurface kernel exploit / CVE-2010-2973</a></p>
+<p>S16 — <a href="https://github.com/felix-pb/kfd" target="_blank" rel="noopener">felix-pb — kfd source repository</a></p>
+<h3>Hardware / BootROM / SEP research</h3>
+<p>S13 — <a href="https://kb.cert.org/vuls/id/941987/" target="_blank" rel="noopener">CERT/CC — checkm8 / SecureROM VU#941987</a></p>
+<p>S14 — <a href="https://github.com/axi0mX/alloc8" target="_blank" rel="noopener">axi0mX — alloc8 original technical write-up</a></p>
+<p>S15 — <a href="https://theapplewiki.com/wiki/Blackbird_Exploit" target="_blank" rel="noopener">The Apple Wiki — blackbird SEPROM exploit</a></p>
+<p>S24 — <a href="https://nvd.nist.gov/vuln/detail/CVE-2019-9536" target="_blank" rel="noopener">NIST NVD — CVE-2019-9536 (alloc8)</a></p>
+<h3>Coruna and DarkSword full-chain research</h3>
+<p>S18 — <a href="https://cloud.google.com/blog/topics/threat-intelligence/coruna-powerful-ios-exploit-kit" target="_blank" rel="noopener">Google Threat Intelligence — Coruna exploit kit (full analysis)</a></p>
+<p>S19 — <a href="https://cloud.google.com/blog/topics/threat-intelligence/darksword-ios-exploit-chain" target="_blank" rel="noopener">Google Threat Intelligence — DarkSword exploit chain (full analysis)</a></p>
+<h3>Apple and NIST CVE / security advisories</h3>
+<p>S11 — <a href="https://nvd.nist.gov/vuln/detail/CVE-2010-1797" target="_blank" rel="noopener">NIST NVD — CVE-2010-1797 (Malformed CFF / FreeType)</a></p>
+<p>S17 — <a href="https://nvd.nist.gov/vuln/detail/CVE-2022-26763" target="_blank" rel="noopener">NIST NVD — CVE-2022-26763 (oobPCI)</a></p>
+<p>S20 — <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-20700" target="_blank" rel="noopener">NIST NVD — CVE-2026-20700</a></p>
+<p>S21 — <a href="https://support.apple.com/en-us/149230" target="_blank" rel="noopener">Apple — iOS 27.2 and iPadOS 27.2 security content</a></p>
+<p>S26 — <a href="https://support.apple.com/en-us/126346" target="_blank" rel="noopener">Apple — iOS 26.3 security content</a></p>
+<p>S27 — <a href="https://support.apple.com/en-ie/103802" target="_blank" rel="noopener">Apple — iOS 10.2.1 security content (CVE-2017-2370)</a></p>
+<p>S28 — <a href="https://support.apple.com/en-gb/103075" target="_blank" rel="noopener">Apple — iOS 10.3 security content (CVE-2017-2472/2473/2474)</a></p>
+<p>S31 — <a href="https://www.cve.org/CVERecord?id=CVE-2009-2795" target="_blank" rel="noopener">NVD — CVE-2009-2795 (iBoot environment variable overflow)</a></p>
+<p>S32 — <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-32434" target="_blank" rel="noopener">NVD — CVE-2023-32434</a></p>
+<p>S33 — <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-38606" target="_blank" rel="noopener">NVD — CVE-2023-38606</a></p>
+<p>S34 — <a href="https://nvd.nist.gov/vuln/detail/CVE-2023-41974" target="_blank" rel="noopener">NVD — CVE-2023-41974</a></p>
+<p>S39 — <a href="https://nvd.nist.gov/vuln/detail/CVE-2017-2370" target="_blank" rel="noopener">NIST NVD — CVE-2017-2370</a></p>
+<h3>iOS 27 demonstrations and current reporting</h3>
+<p>S22 — <a href="https://www.itnews.com.au/news/apple-rains-on-mie-bypassing-iphone-jailbreak-parade-with-ios-update-629978" target="_blank" rel="noopener">iTnews — Calif iOS jailbreak / iOS 27.2 patches</a></p>
+<p>S23 — <a href="https://www.macrumors.com/2026/10/23/iphone-duo-jailbreak/" target="_blank" rel="noopener">MacRumors — iPhone Duo jailbreak on launch day / Calif</a></p>
+<p>S38 — <a href="https://www.macrumors.com/2026/10/26/ios-27-2-security-fixes/" target="_blank" rel="noopener">MacRumors — iOS 27.2 fixes over 160 vulnerabilities</a></p>
+<h2>Research maintenance note</h2>
+<p>This catalogue is a dated snapshot as of 14 November 2026. New CVEs and exploit write-ups may appear after publication, and Apple can patch older OS branches independently. For updates, check Apple Security Releases, the iDevice Central status page, the kernel exploit index, NIST CVE records, Google Project Zero, and the original researcher repositories linked above.</p>
+<p>Best practice for future additions: store one row per vulnerability, with separate fields for CVE, affected builds, SoC limits, bug class, demonstrated primitive, privilege boundary crossed, patch version, original finder, exploit implementer, jailbreak integrator, and original research link.</p>
+</article>
+<footer>Compiled as a public-research catalogue from cited third-party sources (Apple security advisories, NIST/CVE records, Google Project Zero, Google Threat Intelligence, CERT/CC and original researcher repositories). It documents publicly reported vulnerabilities and jailbreak history — it is not exploit code and provides no step-by-step attack instructions. Research snapshot: 14 November 2026.</footer>
+</body></html>

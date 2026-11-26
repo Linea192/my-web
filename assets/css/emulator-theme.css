@@ -1,0 +1,66 @@
+/* EXPLOITER8 palette + Arcade + Player styles */
+/* True-black AMOLED base: pure-black background, dark green-black surfaces, mint accent, white for shine/glow accents */
+:root{--bg:#000000;--surface:#070b09;--surface-2:#0e1713;--surface-3:#17261e;--accent:#8EB69B;--glow:#ffffff;--text:#EAF7EE;
+--card:rgba(8,14,11,.8);--tx:var(--text);--tx2:var(--accent);--mut:#6f9684;--ac:var(--accent);--warm:var(--accent);
+--bd:rgba(142,182,155,.2);--sh:0 14px 44px rgba(0,0,0,.7);color-scheme:dark}
+
+/* Dynamic colour: a slow mint→white→mint sweep for a few key headings (applied selectively via .dyn-text) */
+@keyframes dynShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.dyn-text{background:linear-gradient(90deg,var(--accent),var(--glow),var(--accent));background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:dynShift 7s ease-in-out infinite}
+
+/* Shiny light sweep on primary buttons (hover) */
+.btn,.primary{position:relative;overflow:hidden}
+.btn::after,.primary::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.6) 50%,transparent 60%);background-size:250% 100%;background-position:150% 0;transition:background-position .7s ease}
+.btn:hover::after,.primary:hover::after{background-position:-50% 0}
+
+/* Soft white highlight across the top of a game card on hover, like a reflection */
+.gcard::before{content:"";position:absolute;top:-30%;left:10%;width:60%;height:60%;background:radial-gradient(circle,rgba(255,255,255,.16),transparent 70%);opacity:0;transition:opacity .35s;pointer-events:none}
+.gcard:hover::before{opacity:1}
+/* Arcade library */
+.arc-bar{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px;align-items:center}
+.arc-bar input,.arc-bar select{padding:11px 16px;border-radius:99px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;backdrop-filter:blur(14px)}
+.arc-bar input{flex:1;min-width:200px}
+.arc-grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.gcard{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--bd);border-radius:22px;overflow:hidden;box-shadow:var(--sh);backdrop-filter:blur(14px);transition:transform .25s,border-color .25s,box-shadow .25s}
+.gcard:hover{transform:translateY(-5px);border-color:var(--accent);box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 40px rgba(142,182,155,.18)}
+.gcover{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;font:700 3.4rem var(--disp,serif);color:rgba(218,241,222,.85);background-size:cover;background-position:center}
+.gbody{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.gbody h3{font:600 1.35rem var(--disp,serif);overflow-wrap:anywhere}
+.gbody p{font-size:.85rem;color:var(--tx2);margin:0}
+.gmeta{display:flex;flex-wrap:wrap;gap:6px}
+.gmeta span{font-size:.7rem;padding:3px 10px;border-radius:99px;border:1px solid var(--bd);color:var(--accent)}
+.gfav{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:1px solid var(--bd);background:rgba(5,31,32,.75);color:var(--text);cursor:pointer;font-size:1.1rem}
+.gfav[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+.gplay{margin-top:auto;text-align:center;padding:10px;border-radius:99px;background:var(--accent);color:var(--bg);text-decoration:none;font-weight:600;font-size:.9rem}
+.gempty{padding:30px;border:1px dashed var(--bd);border-radius:22px;color:var(--tx2);text-align:center;line-height:1.9;background:var(--card)}
+.gempty code{background:var(--bg);padding:2px 8px;border-radius:6px;color:var(--text);font-size:.85em}
+/* Player */
+body.player{margin:0;height:100dvh;display:flex;flex-direction:column;background:radial-gradient(1100px 600px at 50% -10%,var(--surface-2),var(--bg));color:var(--text);font-family:Inter,-apple-system,sans-serif;overflow:hidden}
+.pbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:rgba(11,43,38,.85);border-bottom:1px solid var(--bd);backdrop-filter:blur(14px)}
+.pill{padding:8px 14px;border-radius:99px;border:1px solid var(--bd);background:var(--surface);color:var(--text);text-decoration:none;font:500 .85rem Inter,sans-serif;cursor:pointer}
+.pill:hover,.pill:focus-visible{border-color:var(--accent)}
+.ptitle{flex:1;min-width:140px;display:flex;flex-direction:column;line-height:1.25}.ptitle small{color:var(--accent)}
+.chip{font-size:.75rem;color:var(--accent);border:1px solid var(--bd);border-radius:99px;padding:5px 10px}
+.pstage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px}
+.pstage:fullscreen{background:#000;padding:0}
+.screen{width:min(100%,calc((100dvh - 110px)*4/3));aspect-ratio:4/3;background:#000;border:1px solid var(--bd);border-radius:22px;overflow:hidden;box-shadow:var(--sh);touch-action:none;-webkit-user-select:none;user-select:none}
+.pstage:fullscreen .screen{width:min(100vw,calc(100vh*4/3));border-radius:0;border:0}
+#game{width:100%;height:100%}
+.povl{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;padding:20px;background:rgba(5,31,32,.92);overflow:auto}
+.povl.hide{display:none}
+.povl h2{font:700 clamp(1.8rem,6vw,2.8rem) 'Cormorant Garamond',Georgia,serif;margin:0}
+.pcover{width:min(46vw,200px);aspect-ratio:4/3;border-radius:18px;border:1px solid var(--bd);background:linear-gradient(135deg,var(--surface-2),var(--surface-3));background-size:cover;background-position:center}
+#status{margin:0;min-height:1.4em;color:var(--accent);max-width:460px;line-height:1.5;font-size:.95rem}#status.bad{color:#f2b8b8}
+.prow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+.prow label{font-size:.85rem;color:var(--accent)}
+.prow select{padding:8px 12px;border-radius:99px;border:1px solid var(--bd);background:var(--surface);color:var(--text);font:inherit}
+.hint{font-size:.78rem;color:var(--mut);max-width:420px;margin:0}
+.primary{padding:14px 40px;border:0;border-radius:99px;background:var(--accent);color:var(--bg);font:600 1.05rem Inter,sans-serif;cursor:pointer}
+.primary:disabled{opacity:.5;cursor:not-allowed}
+#drop{display:block;padding:26px 30px;border:2px dashed var(--accent);border-radius:20px;color:var(--accent);cursor:pointer;background:rgba(35,83,71,.25)}
+#drop.over{background:rgba(142,182,155,.25)}
+dialog{background:var(--surface);color:var(--text);border:1px solid var(--bd);border-radius:20px;width:min(560px,92vw);padding:22px;max-height:85dvh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog h2{margin:0 0 8px;font:600 1.6rem 'Cormorant Garamond',serif}dialog h3{margin:14px 0 4px;color:var(--accent);font-size:.8rem;letter-spacing:.12em;text-transform:uppercase}
+dialog p{margin:0;font-size:.9rem;line-height:1.55;color:#bcd8c4}
+[hidden]{display:none!important}
